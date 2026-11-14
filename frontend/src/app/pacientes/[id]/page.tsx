@@ -40,7 +40,9 @@ export default function PatientPage() {
         <Panel title="Linha do tempo"><EventHistory rows={details.events} /></Panel>
         <Panel title="Histórico de análises">
           {details.analyses.length ? <ul className="activity-list">{details.analyses.map((analysis) =>
-            <li key={analysis.id}><div><Link className="link" href={analysis.modality === "video" ? `/video?analysis=${analysis.id}` : `/audio?analysis=${analysis.id}`}><strong>{modalityLabels[analysis.modality]}</strong></Link><small>{dateTime(analysis.created_at)}</small></div>
+            <li key={analysis.id}><div><Link className="link" href={analysis.modality === "video" || analysis.modality === "audio"
+                ? `/${analysis.modality}?analysis=${analysis.id}`
+                : `/anomalias?patient_id=${patient.id}&section=${analysis.modality === "prescription" ? "prescriptions" : analysis.modality === "movement" ? "movements" : "vitals"}`}><strong>{modalityLabels[analysis.modality]}</strong></Link><small>{dateTime(analysis.created_at)}</small></div>
               <span className="pushed"><Badge value={analysis.status} /></span></li>)}</ul> : <Empty>Nenhuma análise registrada.</Empty>}
         </Panel>
         <Panel title="Sinais vitais" action={<Link className="link" href={`/anomalias?patient_id=${id}`}>Consultar</Link>}><VitalHistory rows={details.vitals} /></Panel>

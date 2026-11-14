@@ -56,7 +56,9 @@ export default function Home() {
         <Panel title="Atividades recentes" description="Últimos eventos registrados">
           {summary.recent_events.length ? <ul className="activity-list">{summary.recent_events.map((event) =>
             <li key={event.id}><span className="activity-icon"><Activity size={17} /></span><div>
-              <Link href={["video", "audio"].includes(event.modality) && event.analysis_id ? `/${event.modality}?analysis=${event.analysis_id}` : `/pacientes/${event.patient_id}`}><strong>{event.event_type}</strong></Link>
+              <Link href={["video", "audio"].includes(event.modality) && event.analysis_id ? `/${event.modality}?analysis=${event.analysis_id}` : event.algorithm_version?.startsWith("anomaly-")
+                ? `/anomalias?patient_id=${event.patient_id}&section=${event.modality === "prescription" ? "prescriptions" : event.modality === "movement" ? "movements" : "vitals"}`
+                : `/pacientes/${event.patient_id}`}><strong>{event.event_type}</strong></Link>
               <small>{modalityLabels[event.modality]} · {dateTime(event.timestamp)}</small>
             </div><span className="pushed"><Badge value={event.severity} /></span></li>)}</ul>
             : <Empty>Nenhum evento registrado.</Empty>}

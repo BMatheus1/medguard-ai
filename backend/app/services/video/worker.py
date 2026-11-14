@@ -35,6 +35,7 @@ MESSAGES = {
 class Job:
     id: UUID
     token: UUID
+    patient_id: UUID
     exercise: Exercise
     media: MediaInput | None
 
@@ -59,7 +60,9 @@ def claim(db: Session, modality: str = "video", directory: Path | None = None) -
             Analysis.modality == modality,
             Analysis.exercise.in_(tuple(DEFAULTS))
             if modality == "video"
-            else Analysis.file_id.is_not(None),
+            else Analysis.file_id.is_not(None)
+            if modality == "audio"
+            else Analysis.file_id.is_(None),
             Analysis.attempts < ATTEMPTS,
             or_(Analysis.status == "pending", expired),
         )
@@ -85,7 +88,7 @@ def claim(db: Session, modality: str = "video", directory: Path | None = None) -
         if media_file
         else None
     )
-    job = Job(row.id, token, cast(Exercise, row.exercise), media)
+    job = Job(row.id, token, row.patient_id, cast(Exercise, row.exercise), media)
     db.commit()
     return job
 
@@ -146,13 +149,13 @@ def complete(db: Session, job: Job, report: VideoReport):
     db.commit()
 
 
-def fail(db: Session, job: Job, error: ProcessingError):
+def fail(db: Session, job: Job, error: ProcessingError, message: str | None = None):
     row = db.scalars(select(Analysis).where(*owned_job(job)).with_for_update()).first()
     if row is None:
         return
     retry = error.retryable and row.attempts < ATTEMPTS
     row.status = "pending" if retry else "failed"
-    row.error = MESSAGES[error.code]
+    row.error = message or MESSAGES[error.code]
     row.completed_at = None if retry else now()
     row.claim_token, row.lease_until = None, None
     db.commit()

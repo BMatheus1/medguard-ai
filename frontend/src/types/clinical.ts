@@ -16,11 +16,11 @@ export type Vital = {
 export type VitalPoint = Omit<Vital, "id" | "timestamp"> & { date: string };
 export type Prescription = {
   id: string; medication: string; dose: string; frequency: string; start_date: string;
-  end_date: string | null; changes: Record<string, unknown>[];
+  end_date: string | null; suspended: boolean; changes: Record<string, unknown>[];
 };
 export type MediaFile = { id: string; patient_id: string; filename: string; mime: string; size: number; created_at: string };
 export type Analysis = {
-  id: string; patient_id: string; file_id: string | null; modality: "audio" | "video";
+  id: string; patient_id: string; file_id: string | null; modality: "audio" | "video" | "vitals" | "prescription" | "movement";
   status: string; created_at: string; completed_at: string | null; error: string | null;
   exercise: string | null; progress: number; attempts: number;
 };

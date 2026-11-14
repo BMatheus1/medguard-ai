@@ -34,7 +34,8 @@ function AlertCard({ alert, changed }: { alert: Alert; changed: () => void }) {
     <div className="flex flex-wrap items-center gap-2"><Badge value={alert.severity} /><Badge value={alert.status} />
       <time className="muted">{dateTime(alert.created_at)}</time></div>
     <div><h3 className="font-semibold">{alert.description}</h3>
-      <p className="muted">{alert.event.event_type} · {modalityLabels[alert.event.modality]} · {alert.event.source === "demo" ? "Evento sintético" : "Inferência sobre mídia demonstrativa"}</p>
+      <p className="muted">{alert.event.event_type} · {modalityLabels[alert.event.modality]} · {alert.event.source === "demo" ? "Evento sintético" : "Detecção sobre dados demonstrativos"}</p>
+      {alert.event.algorithm_version?.startsWith("anomaly-") && <Link className="link mr-3" href={`/anomalias?patient_id=${alert.patient_id}&section=${({vitals:"vitals", prescription:"prescriptions", movement:"movements"} as Record<string,string>)[alert.event.modality]}`}>Ver histórico da anomalia</Link>}
       <Link href={`/pacientes/${alert.patient_id}`} className="link">Ver paciente</Link>
       {alert.event.modality === "video" && alert.event.analysis_id && <Link className="link ml-3"
         href={`/video?analysis=${alert.event.analysis_id}`}>Abrir análise de vídeo</Link>}
@@ -61,11 +62,13 @@ function AlertCard({ alert, changed }: { alert: Alert; changed: () => void }) {
 function Alerts() {
   const params = useSearchParams();
   const [patient, setPatient] = useState(params.get("patient_id") ?? "");
+  const [modality, setModality] = useState("");
   const [severity, setSeverity] = useState("");
   const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0);
   const query = new URLSearchParams({ offset: String(offset), limit: "12" });
   if (patient) query.set("patient_id", patient);
+  if (modality) query.set("modality", modality);
   if (severity) query.set("severity", severity);
   if (status) query.set("status", status);
   const result = useApi<Page<Alert>>("/alerts?" + query);
@@ -76,6 +79,10 @@ function Alerts() {
       <div className="form-grid">
         <PatientSelect value={patient} onChange={(value) => { setPatient(value); setOffset(0); }} empty="Todos os pacientes" />
         <div className="grid gap-2 content-start">
+          <select aria-label="Modalidade" value={modality} onChange={(event) => { setModality(event.target.value); setOffset(0); }}>
+            <option value="">Todas as modalidades</option>
+            {Object.entries(modalityLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
           <select aria-label="Severidade" value={severity} onChange={(event) => { setSeverity(event.target.value); setOffset(0); }}>
             <option value="">Todas as severidades</option>
             {Object.entries(severityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}

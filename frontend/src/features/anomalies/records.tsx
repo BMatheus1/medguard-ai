@@ -1,5 +1,6 @@
 "use client";
 
+import { AnomalyReport } from "@/features/anomalies/report";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { Empty, Feedback, Pagination, Panel } from "@/components/common";
@@ -31,6 +32,7 @@ const movements = z.object({ timestamp: instant, description: z.string().trim().
 
 export function Records({ section, patient }: { section: Section; patient: string }) {
   const { key } = useSession();
+  const [revision, setRevision] = useState<Prescription | null>(null);
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -39,7 +41,7 @@ export function Records({ section, patient }: { section: Section; patient: strin
   const vital = useApi<Page<Vital>>(section === "vitals" ? base + "?" + paging : null);
   const prescription = useApi<Page<Prescription>>(section === "prescriptions" ? base + "?" + paging : null);
   const movement = useApi<Page<ClinicalEvent>>(section === "movements"
-    ? `/events?patient_id=${patient}&modality=movement&${paging}` : null);
+    ? `/events?patient_id=${patient}&modality=movement&manual=true&${paging}` : null);
   const history = { vitals: vital, prescriptions: prescription, movements: movement }[section];
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,14 +50,16 @@ export function Records({ section, patient }: { section: Section; patient: strin
     if (!result.success) { setError(result.error.issues[0]?.message ?? "Verifique os campos."); return; }
     setBusy(true); setError("");
     try {
-      await api(base, key, { method: "POST", body: JSON.stringify(result.data) });
+      const data = section === "prescriptions" ? { ...result.data, suspended: new FormData(form).has("suspended") } : result.data;
+      await api(revision ? base + "/" + revision.id : base, key, { method: revision ? "PUT" : "POST", body: JSON.stringify(data) });
+      setRevision(null);
       setOffset(0); history.refresh(); form.reset();
     } catch (error) { setError(errorMessage(error)); }
     finally { setBusy(false); }
   }
   return <div className="stack">
     <Panel title={`Registrar · ${sections[section]}`}>
-      <form className="stack" onSubmit={submit}>
+      <form key={revision?.id ?? "new"} className="stack" onSubmit={submit}>
         <div className="form-grid">
           {section !== "prescriptions" && <label>Data e hora<input name="timestamp" type="datetime-local" required /></label>}
           {section === "vitals" && <>
@@ -65,16 +69,17 @@ export function Records({ section, patient }: { section: Section; patient: strin
             <label>Saturação de oxigênio (%)<input type="number" min="1" max="100" name="spo2" required /></label>
           </>}
           {section === "prescriptions" && <>
-            <label>Medicamento fictício<input name="medication" required maxLength={120} /></label>
-            <label>Dosagem fictícia<input name="dose" required maxLength={80} /></label>
-            <label>Frequência fictícia<input name="frequency" required maxLength={80} /></label>
-            <label>Início<input name="start_date" type="date" required /></label>
-            <label>Término<input name="end_date" type="date" /></label>
+            <label>Medicamento fictício<input name="medication" defaultValue={revision?.medication} required maxLength={120} /></label>
+            <label>Dosagem fictícia<input name="dose" defaultValue={revision?.dose} required maxLength={80} /></label>
+            <label>Frequência fictícia<input name="frequency" defaultValue={revision?.frequency} required maxLength={80} /></label>
+            <label>Início<input name="start_date" type="date" defaultValue={revision?.start_date} required /></label>
+            <label className="checkbox"><input type="checkbox" name="suspended" defaultChecked={revision?.suspended} /> Suspensa</label>
+            <label>Término<input name="end_date" type="date" defaultValue={revision?.end_date ?? ""} /></label>
           </>}
           {section === "movements" && <label>Descrição fictícia<textarea name="description" required maxLength={500} rows={2} /></label>}
         </div>
         <Feedback error={error} />
-        <div><Button disabled={busy}>{busy ? "Registrando…" : "Registrar dados sintéticos"}</Button></div>
+        <div><Button disabled={busy}>{busy ? "Registrando…" : revision ? "Salvar revisão" : "Registrar dados sintéticos"}</Button> {revision && <Button type="button" variant="outline" onClick={() => setRevision(null)}>Cancelar revisão</Button>}</div>
       </form>
     </Panel>
     {vital.data && <Panel title="Evolução no período exibido"><VitalsChart points={[...vital.data.items].reverse()
@@ -82,10 +87,11 @@ export function Records({ section, patient }: { section: Section; patient: strin
     <Panel title={`Histórico · ${sections[section]}`}>
       <Feedback {...history} />
       {vital.data && <VitalHistory rows={vital.data.items} />}
-      {prescription.data && <PrescriptionHistory rows={prescription.data.items} />}
+      {prescription.data && <><PrescriptionHistory rows={prescription.data.items} />{prescription.data.items.map((row) => <Button className="mr-2 mt-2" key={row.id} variant="outline" onClick={() => setRevision(row)}>Revisar {row.medication}</Button>)}</>}
       {movement.data && <EventHistory rows={movement.data.items} />}
       {history.data && <Pagination {...history.data} change={setOffset} />}
     </Panel>
+    <AnomalyReport patient={patient} section={section} vitals={vital.data?.items ?? []} />
     {prescription.data && <CountChart title="Prescrições por início" empty="Nenhuma prescrição no período."
       dates={prescription.data.items.map((row) => row.start_date)} />}
     {movement.data && <CountChart title="Movimentações por dia" empty="Nenhuma movimentação no período."

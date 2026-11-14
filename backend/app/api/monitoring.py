@@ -27,6 +27,7 @@ from app.schemas.clinical import (
     Page,
     Severity,
 )
+from app.services.anomalies.worker import enqueue
 
 router = APIRouter(tags=["Monitoramento"])
 
@@ -83,8 +84,13 @@ def events(
     paging: Paging,
     patient_id: UUID | None = None,
     modality: Modality | None = None,
+    manual: bool = False,
 ):
     query = scoped(ClinicalEvent, owner)
+    if manual:
+        query = query.where(
+            ClinicalEvent.event_type == "Registro de movimentação", ClinicalEvent.source == "demo"
+        )
     if patient_id is not None:
         query = query.where(ClinicalEvent.patient_id == patient_id)
     if modality is not None:
@@ -106,6 +112,7 @@ def movement(id: UUID, data: MovementInput, db: DB, owner: Owner):
             evidence={"description": data.description},
             source="demo",
         ),
+        enqueue(id, "movement"),
     )
 
 
@@ -125,12 +132,14 @@ def alerts(
     severity: Severity | None = None,
     status: AlertStatus | None = None,
     patient_id: UUID | None = None,
+    modality: Modality | None = None,
 ):
     query = alert_query(owner)
     for column, value in (
         (Alert.severity, severity),
         (Alert.status, status),
         (Alert.patient_id, patient_id),
+        (ClinicalEvent.modality, modality),
     ):
         if value is not None:
             query = query.where(column == value)

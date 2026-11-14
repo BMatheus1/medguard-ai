@@ -56,3 +56,24 @@ PyAV valida e decodifica o contêiner localmente para WAV PCM mono a 16 kHz. Sã
 O Speech Fast Transcription REST 2025-10-15 recebe apenas o WAV normalizado e retorna segmentos temporizados em pt-BR. O Language Analyze Text REST 2024-11-01 recebe somente a transcrição, com loggingOptOut e até cinco documentos de 4500 caracteres por tarefa. O relatório guarda as versões e os erros da API exibem mensagens sem chaves ou conteúdo da resposta externa.
 
 AUDIO_TERMS e AUDIO_REVIEW_PHRASES aceitam frases separadas por barra vertical. A comparação ignora caixa, acentos e pontuação. Uma expressão configurada que apareça como sequência de palavras gera um evento. Um alerta de atenção só é gerado se a expressão também estiver na lista de revisão, corresponder a todo o segmento, tiver duração positiva e confiança Speech de pelo menos 0,80. Sentimento e acústica ficam no relatório. A regra não interpreta negação, contexto, interlocutor ou condição médica. O material enviado deve ser fictício.
+
+## Detecção em registros estruturados
+
+Os cadastros gravam o registro e a análise pendente na mesma transação. O worker usa o token de posse e as tentativas da fila existente. A publicação usa bloqueio por paciente e IDs derivados do prontuário, regra, evidência de origem e versão da configuração. Reexecutar com a mesma versão preserva os eventos e suas revisões. Alterar parâmetros produz uma nova versão. O histórico de detecções continua disponível, inclusive para achados que deixaram de ocorrer.
+
+- **Sinais vitais.** Limites de demonstração são 50–110 bpm, 90–155 e 55–100 mmHg, e 92–100% para SpO₂. A mudança abrupta compara a taxa por hora com mediana e MAD das últimas 30 taxas, após cinco antecedentes. Ignora intervalos acima de 180 minutos e timestamps duplicados para essa comparação. O perfil multivariado usa distância RMS dos escores robustos das quatro variáveis em relação a até 60 registros anteriores, com mínimo de 20. As escalas têm pisos de 5, 7, 5 e 1 nas unidades correspondentes. Os limiares padrão dos dois escores são 4. Não há imputação.
+- **Prescrições.** Revisões mantêm snapshots anteriores e posteriores. Comparam dose numérica somente na mesma unidade, com razão mínima padrão de 1,5, além de mudanças de frequência, suspensão e reinício. Duplicações comparam medicamento, dose e frequência normalizados entre prescrições vigentes na data UTC da análise. Uma política pode definir frequências aceitas por medicamento fictício.
+- **Movimentação.** A origem é o registro manual demonstrativo. A lacuna entre registros é sinalizada quando excede três vezes a mediana de até 30 lacunas antecedentes e 24 h. O detector diário usa a mediana de até 14 dias completos anteriores, depois de cinco dias antecedentes. Sinaliza razão acima de 2 ou abaixo de 1/2 com desvio mínimo. Horários fora de 06h–22h UTC aparecem como eventos. Ausência de registros indica uma lacuna documental.
+
+ANOMALY_RULES aceita vital_limits, max_gap_minutes, jump_score, joint_score, dose_ratio, allowed_frequencies, movement_hours, movement_gap_ratio, movement_count_ratio e review_rules. Por padrão, limites vitais, alteração de dose, duplicação e lacuna incomum geram alertas de atenção. Exemplo de configuração: {"dose_ratio":2,"allowed_frequencies":{"composto fictício":["1x/dia"]}}.
+
+A avaliação usa séries sintéticas rotuladas por cenário. A matriz é [[VN, FP], [FN, VP]]. Os cenários exercitam a lógica e o perfil causal sem dados futuros. O resultado não estima desempenho clínico nem generalização a pacientes reais. A série histórica limitada motivou o uso de um perfil multivariado robusto em vez de um modelo treinado. As prescrições e a movimentação usam regras demonstrativas e não fazem avaliação farmacológica ou inferência de atividade física.
+
+Na execução local de referência, precisão, recall e F1 foram 1,00 nos quatro grupos e houve zero falsos alertas. Os tempos incluem geração e processamento dos cenários e variam com o ambiente.
+
+| Grupo | Matriz [[VN, FP], [FN, VP]] | Tempo |
+| --- | --- | --- |
+| Limites vitais | [[2, 0], [0, 1]] | 3,18 ms |
+| Perfil multivariado | [[1, 0], [0, 1]] | 1,82 ms |
+| Prescrições | [[1, 0], [0, 2]] | 1,02 ms |
+| Movimentação | [[1, 0], [0, 2]] | 1,02 ms |

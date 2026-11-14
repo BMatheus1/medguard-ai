@@ -74,6 +74,7 @@ class Analysis(PatientRecord, Base):
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     claim_token: Mapped[UUID | None]
     audio_report: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    anomaly_report: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     video_report: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
 
 
@@ -127,4 +128,5 @@ class Prescription(PatientRecord, Base):
     frequency: Mapped[str] = mapped_column(String(80))
     start_date: Mapped[date]
     end_date: Mapped[date | None]
+    suspended: Mapped[bool] = mapped_column(default=False, server_default="false")
     changes: Mapped[list] = mapped_column(JSON, default=list)

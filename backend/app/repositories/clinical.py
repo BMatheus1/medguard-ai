@@ -39,8 +39,9 @@ def page(db: Session, query: Select, paging) -> Page:
     )
 
 
-def save(db: Session, record):
+def save(db: Session, record, *related):
     db.add(record)
+    db.add_all(related)
     try:
         db.commit()
     except IntegrityError as exc:

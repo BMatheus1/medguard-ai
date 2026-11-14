@@ -34,4 +34,4 @@ async function proxy(req: NextRequest, context: { params: Promise<{ path: string
   }
 }
 
-export { proxy as GET, proxy as POST, proxy as PATCH };
+export { proxy as GET, proxy as POST, proxy as PATCH, proxy as PUT };

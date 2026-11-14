@@ -11,7 +11,10 @@ import { Records, sections, type Section } from "@/features/anomalies/records";
 function Anomalies() {
   const query = useSearchParams();
   const [patient, setPatient] = useState(query.get("patient_id") ?? "");
-  const [section, setSection] = useState<Section>("vitals");
+  const [section, setSection] = useState<Section>(() => {
+    const initial = query.get("section");
+    return initial === "movements" || initial === "prescriptions" ? initial : "vitals";
+  });
   return <div className="stack">
     <Heading title="Anomalias clínicas" description="Registre e consulte sinais vitais, prescrições e movimentações." />
     <p className="notice"><ShieldCheck size={17} /> Registros sintéticos. A detecção automática está desativada.</p>

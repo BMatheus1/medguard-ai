@@ -96,7 +96,10 @@ def audio_report(id: UUID, db: DB, owner: Owner):
 
 @router.post("/analyses/{id}/requeue", response_model=AnalysisOut)
 def requeue(id: UUID, data: QueueVideo, db: DB, owner: Owner):
-    row = require(db, scoped(Analysis, owner).where(Analysis.id == id))
+    row = require(
+        db,
+        scoped(Analysis, owner).where(Analysis.id == id, Analysis.modality.in_(("audio", "video"))),
+    )
     exercise = data.exercise or row.exercise if row.modality == "video" else None
     if row.modality == "audio" and not configured():
         raise HTTPException(503, "Configure Azure Speech e Language para reprocessar o áudio.")

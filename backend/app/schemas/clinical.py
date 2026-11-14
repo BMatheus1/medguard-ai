@@ -110,6 +110,7 @@ class PrescriptionInput(Input):
     frequency: Annotated[Text, Field(max_length=80)]
     start_date: date
     end_date: date | None = None
+    suspended: bool = False
 
     @model_validator(mode="after")
     def validate_dates(self):
@@ -124,6 +125,7 @@ class PrescriptionOut(OwnedOut):
     frequency: str
     start_date: date
     end_date: date | None
+    suspended: bool
     changes: list[dict]
 
 

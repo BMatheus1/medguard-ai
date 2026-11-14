@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
-from sqlalchemy import or_
+from sqlalchemy import or_, select
 
 from app.api.dependencies import DB, Owner, Paging
 from app.models.clinical import (
@@ -13,6 +13,7 @@ from app.models.clinical import (
     Prescription,
     UploadedFile,
     VitalSign,
+    now,
 )
 from app.repositories.clinical import alert_out, page, patient, save, scoped
 from app.schemas.clinical import (
@@ -26,6 +27,7 @@ from app.schemas.clinical import (
     VitalInput,
     VitalOut,
 )
+from app.services.anomalies.worker import enqueue
 
 router = APIRouter(prefix="/patients", tags=["Pacientes"])
 
@@ -146,7 +148,9 @@ def vitals(id: UUID, db: DB, owner: Owner, paging: Paging):
 @router.post("/{id}/vitals", response_model=VitalOut, status_code=201)
 def add_vital(id: UUID, data: VitalInput, db: DB, owner: Owner):
     patient(db, owner, id)
-    return save(db, VitalSign(patient_id=id, source="demo", **data.model_dump()))
+    return save(
+        db, VitalSign(patient_id=id, source="demo", **data.model_dump()), enqueue(id, "vitals")
+    )
 
 
 @router.get("/{id}/prescriptions", response_model=Page[PrescriptionOut])
@@ -164,4 +168,47 @@ def prescriptions(id: UUID, db: DB, owner: Owner, paging: Paging):
 @router.post("/{id}/prescriptions", response_model=PrescriptionOut, status_code=201)
 def add_prescription(id: UUID, data: PrescriptionInput, db: DB, owner: Owner):
     patient(db, owner, id)
-    return save(db, Prescription(patient_id=id, **data.model_dump()))
+    values = data.model_dump(mode="json")
+    changes = [{"version": 1, "at": now().isoformat(), "before": None, "after": values}]
+    return save(
+        db,
+        Prescription(patient_id=id, changes=changes, **data.model_dump()),
+        enqueue(id, "prescription"),
+    )
+
+
+@router.put("/{id}/prescriptions/{prescription_id}", response_model=PrescriptionOut)
+def revise_prescription(
+    id: UUID, prescription_id: UUID, data: PrescriptionInput, db: DB, owner: Owner
+):
+    patient(db, owner, id)
+    row = db.scalar(
+        select(Prescription)
+        .where(Prescription.patient_id == id, Prescription.id == prescription_id)
+        .with_for_update()
+    )
+    if row is None:
+        raise HTTPException(404, "Prescrição não encontrada.")
+    before = PrescriptionInput.model_validate(row, from_attributes=True).model_dump(mode="json")
+    after = data.model_dump(mode="json")
+    if before == after:
+        return row
+    version = max(
+        (
+            revision["version"]
+            for revision in row.changes
+            if isinstance(revision.get("version"), int)
+        ),
+        default=0,
+    )
+    changes = row.changes
+    if version == 0:
+        version = 1
+        changes = [*changes, {"version": 1, "at": None, "before": None, "after": before}]
+    row.changes = [
+        *changes,
+        {"version": version + 1, "at": now().isoformat(), "before": before, "after": after},
+    ]
+    for key, value in data.model_dump().items():
+        setattr(row, key, value)
+    return save(db, row, enqueue(id, "prescription"))

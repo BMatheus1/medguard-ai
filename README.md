@@ -116,3 +116,18 @@ Para execução local, instale as dependências com `pip install -r requirements
 Rode `python -m pytest tests/test_audio.py` para testar decodificação local, transporte HTTP controlado, falhas, acesso e persistência. Para validar com os serviços Azure, abra **Análise de áudio**, envie uma gravação fictícia em português, aguarde o status concluído e confira o relatório, os timestamps e a atividade no painel.
 
 As métricas acústicas descrevem a gravação. A análise de sentimento descreve texto reconhecido. Os alertas criam itens de revisão técnica com base em frases configuradas e confiança de transcrição. Consulte as regras e limitações na [arquitetura](docs/architecture.md).
+
+## Anomalias em registros estruturados
+
+O Compose inicia `anomaly-worker`. Em execução local, após `alembic upgrade head`, execute `python -m app.services.anomalies.worker` em outro terminal com a mesma DATABASE_URL da API. Os cadastros e revisões enfileiram análises. A tela **Anomalias clínicas** oferece execução manual por prontuário e modalidade, inclusive para dados anteriores à Etapa 4.
+
+Para criar dois prontuários demonstrativos, configure MEDGUARD_OPERATOR_KEY no terminal e execute a partir de backend:
+
+```sh
+python -m app.services.anomalies.seed --url http://127.0.0.1:8000
+python -m app.services.anomalies.evaluation
+```
+
+Abra os prontuários ANOM-normal e ANOM-anomaly. O segundo contém uma frequência cardíaca de 125 bpm, uma mudança demonstrativa de 10 para 20 mg e uma lacuna de dois dias sem registros manuais. Consulte as detecções e acesse a Central de alertas para revisar, anotar e resolver. A opção **Executar análise** reaplica as regras sem duplicar eventos da mesma versão. A carga pula prontuários já existentes. Use um ambiente demonstrativo vazio para repetir a carga completa.
+
+As rotas GET e POST em /api/patients/{id}/anomalies/{modality} consultam e enfileiram análises. O sufixo /events retorna as detecções. PUT em /api/patients/{id}/prescriptions/{prescription_id} registra uma nova versão quando há alterações. Use o filtro modality na central de alertas. ANOMALY_RULES aceita um objeto JSON com os parâmetros documentados em [Arquitetura](docs/architecture.md).

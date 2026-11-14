@@ -17,7 +17,23 @@ export function PrescriptionHistory({ rows }: { rows: Prescription[] }) {
   return <ul className="activity-list">{rows.map((row) => <li key={row.id}><div>
     <strong>{row.medication}</strong><small>{row.dose} · {row.frequency}</small>
     <small className="block">{date(row.start_date)}{row.end_date ? ` a ${date(row.end_date)}` : " · Sem data de término"}</small>
-    {row.changes.length > 0 && <details><summary>Histórico de alterações</summary><pre className="evidence">{JSON.stringify(row.changes, null, 2)}</pre></details>}
+    {row.suspended && <p className="muted">Suspensa</p>}
+    {row.changes.length > 0 && <details><summary>Histórico de alterações</summary>
+      <ol className="activity-list">{row.changes.map((item, index) => {
+        const before = item.before as Record<string, unknown> | null;
+        const after = item.after as Record<string, unknown> | undefined;
+        const fields = { medication: "Medicamento", dose: "Dose", frequency: "Frequência",
+          start_date: "Início", end_date: "Término", suspended: "Suspensa" };
+        const display = (value: unknown) => value === null ? "—" : typeof value === "boolean" ? (value ? "Sim" : "Não") : String(value);
+        return <li key={index}><div>
+          <strong>Versão {String(item.version ?? index + 1)}</strong>
+          {typeof item.at === "string" && <small>{dateTime(item.at)}</small>}
+          {after ? <ul>{Object.entries(fields).filter(([key]) => !before || before[key] !== after[key]).map(([key, label]) =>
+            <li key={key}>{label} · {before ? display(before[key]) + " → " : ""}{display(after[key])}</li>)}</ul>
+            : <pre className="evidence">{JSON.stringify(item, null, 2)}</pre>}
+        </div></li>;
+      })}</ol>
+    </details>}
   </div></li>)}</ul>;
 }
 
