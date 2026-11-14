@@ -1,0 +1,93 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: medguard
+      POSTGRES_USER: medguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?configure POSTGRES_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medguard -d medguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - db-data:/var/lib/postgresql/data
+  backend:
+    build:
+      context: ./backend
+      args:
+        INSTALL_DEV: "true"
+    environment:
+      DATABASE_URL: postgresql+psycopg://medguard:${POSTGRES_PASSWORD}@db:5432/medguard
+      AZURE_SPEECH_ENDPOINT: ${AZURE_SPEECH_ENDPOINT:-}
+      AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
+      AZURE_LANGUAGE_ENDPOINT: ${AZURE_LANGUAGE_ENDPOINT:-}
+      AZURE_LANGUAGE_KEY: ${AZURE_LANGUAGE_KEY:-}
+      DEMO_OPERATORS: ${DEMO_OPERATORS:?configure DEMO_OPERATORS in .env}
+      UPLOAD_DIR: /private-uploads
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-26214400}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - uploads:/private-uploads
+  video-worker:
+    build:
+      context: ./backend
+      args:
+        INSTALL_VIDEO: "true"
+    command: ["python", "-m", "app.services.video.worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://medguard:${POSTGRES_PASSWORD}@db:5432/medguard
+      UPLOAD_DIR: /private-uploads
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-26214400}
+      POSE_MODEL_PATH: /models/pose_landmarker_lite.task
+      VIDEO_REFERENCES: ${VIDEO_REFERENCES:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - uploads:/private-uploads:ro
+      - ./models:/models:ro
+    restart: on-failure
+  audio-worker:
+    build:
+      context: ./backend
+      args:
+        INSTALL_AUDIO: "true"
+    command: ["python", "-m", "app.services.audio.worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://medguard:${POSTGRES_PASSWORD}@db:5432/medguard
+      UPLOAD_DIR: /private-uploads
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-26214400}
+      AZURE_SPEECH_ENDPOINT: ${AZURE_SPEECH_ENDPOINT:-}
+      AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
+      AZURE_LANGUAGE_ENDPOINT: ${AZURE_LANGUAGE_ENDPOINT:-}
+      AZURE_LANGUAGE_KEY: ${AZURE_LANGUAGE_KEY:-}
+      AUDIO_TERMS: ${AUDIO_TERMS-estou com falta de ar|sinto muito cansaço|tenho dificuldade para falar|estou sentindo tontura}
+      AUDIO_REVIEW_PHRASES: ${AUDIO_REVIEW_PHRASES-estou com falta de ar|tenho dificuldade para falar}
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - uploads:/private-uploads:ro
+    restart: on-failure
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+volumes:
+  db-data:
+  uploads:

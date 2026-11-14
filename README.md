@@ -1,0 +1,118 @@
+# MedGuard AI
+
+Plataforma demonstrativa de monitoramento clínico multimodal para o Tech Challenge Fase 4 da Pós-Tech FIAP — IA para Devs. O painel gerencia pacientes fictícios, recebe mídia em volume privado e analisa vídeos demonstrativos de fisioterapia com inferência local.
+
+## Executar com Docker Compose
+
+Requisitos são Docker Desktop ou Docker Engine com Compose v2 e acesso aos registros de imagens e dependências durante o primeiro build.
+
+1. Copie `.env.example` para `.env`.
+2. Preencha `POSTGRES_PASSWORD` com uma senha aleatória alfanumérica. O Compose interpola a senha na URL do PostgreSQL.
+3. Defina `DEMO_OPERATORS` com um objeto JSON que mapeie chaves aleatórias de pelo menos 24 caracteres para nomes de operador. Use `demo` como nome para executar o seed abaixo. Em PowerShell, gere valores assim:
+
+   ```powershell
+   [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
+   ```
+
+   O exemplo acima usa PowerShell 7. Em outros shells, use `openssl rand -hex 24`. Gere um valor separado para a senha do banco e para cada chave. O formato da variável em `.env` é `DEMO_OPERATORS='{"<chave-gerada>":"demo"}'`.
+
+4. Salve o [modelo público Pose Landmarker Lite](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) em `models/pose_landmarker_lite.task` na raiz. O SHA-256 esperado é `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`. Suba a aplicação e acompanhe o worker.
+
+   ```sh
+   docker compose up --build -d
+   docker compose logs backend video-worker
+   curl http://127.0.0.1:8000/api/health
+   ```
+
+5. Popule o banco com uma data de referência recente para preencher o gráfico dos últimos 14 dias.
+
+   ```sh
+   docker compose exec backend python -m app.seed --owner demo --reference-date 2026-11-13
+   ```
+
+   Troque a data de exemplo pela data atual em formato `AAAA-MM-DD`. Para o mesmo operador e data, um banco vazio recebe os mesmos UUIDs e valores. Repetir o seed preserva os registros já inseridos e as revisões feitas no painel. O seed cria 12 pacientes, 84 medições, 12 prescrições, seis eventos e seis alertas. O indicador de análises concluídas começa em zero.
+
+6. Abra [MedGuard AI](http://127.0.0.1:3000) e entre com a chave do operador. A chave fica em memória durante a sessão do frontend e deve ser informada ao recarregar. A [documentação OpenAPI](http://127.0.0.1:8000/docs) aceita a mesma chave no botão **Authorize**.
+
+| Variável | Finalidade |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Senha do PostgreSQL, usada pelo Compose |
+| `DEMO_OPERATORS` | JSON de chaves privadas e identificadores dos operadores |
+| `MAX_UPLOAD_BYTES` | Limite por arquivo, padrão de 25 MiB |
+| `DATABASE_URL` | DSN SQLAlchemy `postgresql+psycopg://...`, montado pelo Compose |
+| `UPLOAD_DIR` | Caminho privado do backend, montado em volume pelo Compose |
+| `POSE_MODEL_PATH` | Arquivo local do modelo, montado em modo somente leitura pelo Compose |
+| `VIDEO_REFERENCES` | JSON opcional com referências por exercício |
+| `BACKEND_URL` | URL interna da API usada pelo proxy do Next.js |
+
+`docker compose down` encerra os serviços e preserva os volumes.
+
+## Arquitetura e arquivos
+
+- `frontend/src/app` contém as rotas Next.js. `features` reúne fluxos de tela. `components` contém o layout e o botão no padrão shadcn/ui. `hooks`, `lib` e `types` compartilham o acesso à API, formatação e tipos.
+- `backend/app/main.py` expõe FastAPI e OpenAPI. `api`, `schemas` e `repositories` implementam rotas, validações Pydantic e consultas escopadas. `models`, `db` e `alembic` mantêm o schema SQLAlchemy 2 e as migrations PostgreSQL.
+- `backend/app/services` implementa o recebimento de mídia e define os contratos dos módulos futuros. `backend/tests` cobre a API usando Pytest.
+- `datasets` e `notebooks` documentam o uso de dados sintéticos. A [arquitetura](docs/architecture.md) detalha limites e contratos.
+
+A UI usa TypeScript, Tailwind CSS, shadcn/ui, Lucide, Recharts, React Hook Form e Zod.
+
+## API REST
+
+Todas as rotas de dados usam `Authorization: Bearer <chave>`. Listagens aceitam `offset` e `limit` e retornam `items`, `total`, `offset` e `limit`. Erros retornam `error.message` e `error.fields`.
+
+| Método | Rota sob `/api` | Filtros ou finalidade |
+| --- | --- | --- |
+| GET | `/health` | Verifica o banco |
+| GET | `/dashboard/summary` | Indicadores, médias diárias, eventos e pacientes |
+| GET, POST | `/patients` | `q`, `monitoring` para GET |
+| GET, PATCH | `/patients/{id}` | Prontuário e até 25 registros por histórico |
+| POST | `/uploads/video`, `/uploads/audio` | Multipart com `patient_id` e `file`. Vídeo também aceita `exercise` |
+| GET | `/uploads/{id}`, `/uploads/{id}/download` | Metadados e download autenticado |
+| GET | `/analyses`, `/analyses/{id}` | Lista aceita `patient_id`, `modality` |
+| GET | `/analyses/{id}/audio-report` | Transcrição, frases-chave, sentimento e características acústicas |
+| GET | `/analyses/{id}/video-report` | Relatório, esqueleto, séries e intervalos de vídeo concluído |
+| POST | `/analyses/{id}/requeue` | Reenvia falha de áudio ou vídeo, ou classifica upload antigo com `exercise` |
+| GET, POST | `/patients/{id}/vitals` | Histórico e registro de sinais |
+| GET, POST | `/patients/{id}/prescriptions` | Histórico e registro de prescrições |
+| POST | `/patients/{id}/movements` | Registro de movimentação sintética |
+| GET | `/events` | `patient_id`, `modality` |
+| GET | `/alerts`, `/alerts/{id}` | Lista aceita `patient_id`, `severity`, `status` |
+| PATCH | `/alerts/{id}` | `status`, `note` |
+| GET | `/integrations/status` | Estado demonstrativo e limite de upload |
+
+## Verificações
+
+```sh
+docker compose exec backend python -m pytest -q -p no:cacheprovider
+docker compose exec backend python -m ruff check --no-cache .
+docker compose exec backend python -m mypy --no-incremental --cache-dir /dev/null app
+docker compose run --rm frontend pnpm lint
+docker compose run --rm frontend pnpm typecheck --incremental false
+docker compose build frontend
+```
+
+A suíte usa SQLite temporário por padrão. Para verificar PostgreSQL, aponte `TEST_DATABASE_URL` para **um banco de testes vazio e descartável**. A suíte aplica e reverte as migrations para cada teste. Para verificar o banco da aplicação sem alterar dados, execute `docker compose exec backend alembic check`.
+
+## Analisar vídeo
+
+Abra **Análise de vídeo**, escolha o paciente fictício e selecione o exercício. Envie um MP4 ou WebM de demonstração com uma pessoa e as articulações relevantes visíveis. O limite padrão é 25 MiB, com até 120 s, cada lado da imagem limitado a 1920 pixels e até 2.073.600 pixels por quadro. Para reprodução no navegador, prefira MP4 com H.264 ou WebM com VP8/VP9 e duração gravada no contêiner.
+
+O histórico mostra progresso e tentativas. Abra o relatório concluído para consultar amplitudes, comparar os lados, ver o esqueleto sobre o vídeo e navegar até um intervalo. Um vídeo pendente da Etapa 1 precisa da seleção manual do exercício. Uma falha pode voltar à fila. As análises concluídas preservam seu relatório e a revisão dos alertas.
+
+Para executar sem Docker, use Python 3.12 e PostgreSQL. A partir de `backend/`, ative um ambiente virtual, execute `pip install -r requirements-dev.txt -r requirements-video.txt` e configure `DATABASE_URL`, `DEMO_OPERATORS`, `UPLOAD_DIR` e `POSE_MODEL_PATH`. Execute `alembic upgrade head`, rode `uvicorn app.main:app` e `python -m app.services.video.worker` em terminais separados com as mesmas variáveis. No frontend, execute `pnpm install --frozen-lockfile` e `pnpm dev`. O worker é local e usa o PostgreSQL existente como fila.
+
+Para rodar testes de inferência, configure `POSE_MODEL_PATH`. Para o teste positivo, configure também `POSE_TEST_IMAGE` com a [imagem pública de teste do MediaPipe](https://storage.googleapis.com/mediapipe-assets/pose.jpg). O teste cria um vídeo curto a partir dessa imagem. Rode `python -m pytest -m inference` após instalar os requisitos de vídeo. Sem as variáveis aplicáveis, os testes de inferência são marcados como ignorados. Use `TEST_DATABASE_URL` para verificar a persistência em um banco PostgreSQL descartável. Use `python -m pytest -m "not inference"` para geometria, fila e regressões da API.
+
+Os valores são referências técnicas ajustáveis, sem uso diagnóstico. Ainda não há amostras de exercícios rotuladas suficientes para estimar precisão, recall e F1. A [arquitetura](docs/architecture.md) descreve o cálculo, os limites e os casos inconclusivos.
+
+## Analisar áudio
+
+Crie recursos Azure AI Speech com Fast Transcription disponível e Azure AI Language com análise de sentimentos e frases-chave. Configure as quatro variáveis de .env.example para os endpoints HTTPS de cada recurso e as respectivas chaves. Use endpoints de recurso em cognitiveservices.azure.com ou endpoints regionais api.cognitive.microsoft.com. Reinicie o backend e o worker de áudio após alterar as variáveis.
+
+Envie WAV, MP3 ou M4A de uma consulta fictícia, com até 300 segundos e dentro de MAX_UPLOAD_BYTES. O Azure Speech recebe um WAV convertido localmente e o Language recebe texto em português. Esses serviços podem cobrar pela duração transcrita e pela quantidade de documentos analisados. Tentativas podem consumir a cota novamente. Consulte o preço e os limites dos seus recursos.
+
+Para execução local, instale as dependências com `pip install -r requirements-dev.txt`. Aplique as migrations com `alembic upgrade head`. Execute `python -m app.services.audio.worker` com DATABASE_URL, UPLOAD_DIR e as quatro variáveis Azure da API. Sem os recursos configurados, a fila preserva os uploads pendentes e o histórico permanece disponível.
+
+Rode `python -m pytest tests/test_audio.py` para testar decodificação local, transporte HTTP controlado, falhas, acesso e persistência. Para validar com os serviços Azure, abra **Análise de áudio**, envie uma gravação fictícia em português, aguarde o status concluído e confira o relatório, os timestamps e a atividade no painel.
+
+As métricas acústicas descrevem a gravação. A análise de sentimento descreve texto reconhecido. Os alertas criam itens de revisão técnica com base em frases configuradas e confiança de transcrição. Consulte as regras e limitações na [arquitetura](docs/architecture.md).

@@ -1,0 +1,15 @@
+.env
+.env.local
+.venv/
+.cache/
+*.sqlite
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+private-uploads/
+frontend/node_modules/
+frontend/.next/
+frontend/next-env.d.ts
+*.tsbuildinfo
+/models/
