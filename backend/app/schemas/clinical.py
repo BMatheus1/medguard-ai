@@ -9,7 +9,7 @@ Code = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-
 Sex = Literal["female", "male", "other"]
 Severity = Literal["info", "warning", "critical"]
 AlertStatus = Literal["open", "in_review", "resolved"]
-Modality = Literal["video", "audio", "vitals", "prescription", "movement"]
+Modality = Literal["video", "audio", "vitals", "prescription", "movement", "fusion"]
 
 
 class Page[T](BaseModel):

@@ -1,5 +1,6 @@
 "use client";
 
+import { Timeline } from "@/features/fusion/timeline";
 import Link from "next/link";
 import { Activity, ArrowUpRight, Bell, ClipboardCheck, HeartPulse, Plus, ShieldCheck, UsersRound } from "lucide-react";
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
@@ -73,5 +74,6 @@ export default function Home() {
         </Panel>
       </div>
     </>}
+    <div className="mt-4"><Timeline /></div>
   </>;
 }

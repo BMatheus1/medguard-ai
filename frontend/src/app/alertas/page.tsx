@@ -62,7 +62,7 @@ function AlertCard({ alert, changed }: { alert: Alert; changed: () => void }) {
 function Alerts() {
   const params = useSearchParams();
   const [patient, setPatient] = useState(params.get("patient_id") ?? "");
-  const [modality, setModality] = useState("");
+  const [modality, setModality] = useState(params.get("modality") ?? "");
   const [severity, setSeverity] = useState("");
   const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0);

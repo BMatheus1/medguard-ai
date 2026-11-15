@@ -17,6 +17,7 @@ from app.db.session import engine
 from app.models.clinical import Alert, Analysis, ClinicalEvent, UploadedFile, now
 from app.schemas.video import Exercise, Reference, VideoReport
 from app.services.contracts import MediaInput, ProcessingError
+from app.services.fusion.queue import enqueue_fusion
 from app.services.video.config import DEFAULTS, references
 from app.services.video.contract import VideoAnalysisService
 
@@ -143,6 +144,8 @@ def complete(db: Session, job: Job, report: VideoReport):
                     description=f"{LABELS[interval.kind]} — revisão técnica do vídeo.",
                 )
             )
+    if any(interval.kind in LABELS for interval in report.intervals):
+        enqueue_fusion(db, row.patient_id)
     row.video_report = report.model_dump(mode="json")
     row.status, row.progress, row.completed_at = "completed", 100, now()
     row.error, row.claim_token, row.lease_until = None, None, None

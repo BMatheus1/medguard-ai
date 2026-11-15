@@ -89,6 +89,16 @@ services:
       backend:
         condition: service_healthy
     restart: on-failure
+  fusion-worker:
+    build: ./backend
+    command: ["python", "-m", "app.services.fusion.worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://medguard:${POSTGRES_PASSWORD}@db:5432/medguard
+      FUSION_RULES: ${FUSION_RULES:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: on-failure
   frontend:
     build: ./frontend
     environment:

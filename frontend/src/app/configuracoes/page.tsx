@@ -15,7 +15,7 @@ export default function Page() {
     <Heading title="Configurações" description="Consulte as informações do ambiente e o estado dos serviços." />
     <Panel title="Aplicação"><dl className="kv">
       <div><dt>Produto</dt><dd>MedGuard AI</dd></div>
-      <div><dt>Versão</dt><dd>Etapa 4</dd></div>
+      <div><dt>Versão</dt><dd>Etapa 5</dd></div>
       <div><dt>Projeto acadêmico</dt><dd>Pós-Tech FIAP · IA para Devs</dd></div>
     </dl></Panel>
     <Feedback {...result} />

@@ -77,3 +77,30 @@ Na execução local de referência, precisão, recall e F1 foram 1,00 nos quatro
 | Perfil multivariado | [[1, 0], [0, 1]] | 1,82 ms |
 | Prescrições | [[1, 0], [0, 2]] | 1,02 ms |
 | Movimentação | [[1, 0], [0, 2]] | 1,02 ms |
+
+## Fusão multimodal
+
+```mermaid
+flowchart LR
+    Workers["Workers de vídeo, áudio e anomalias"] --> Events["Eventos originais + fila PostgreSQL"]
+    Events --> Fusion["Worker de fusão"]
+    Fusion --> Occurrences["Ocorrências e alertas"]
+    Occurrences --> Timeline["API e linha do tempo Next.js"]
+    Review["Revisão pelo operador"] --> Timeline
+```
+
+O contrato MultimodalFusionService recebe os EventOut de um prontuário. O worker carrega os eventos no escopo desse paciente, cujo proprietário identifica o operador. O timestamp é convertido para UTC. Vídeo e áudio usam a extensão do intervalo start/end relativa ao timestamp do evento, quando válida. Os demais eventos usam o timestamp pontual. Os tempos de mídia existentes são ancorados no registro da análise e podem divergir do momento da gravação.
+
+| Regra | Condição | Janela padrão |
+| --- | --- | --- |
+| audio_vitals | Expressão identificada em áudio e evento de sinais vitais | 15 min |
+| video_movement | Desvio biomecânico em vídeo e padrão incomum de movimentação | 30 min |
+| distinct_sources | Par de modalidades distintas sem regra específica | 10 min |
+
+FUSION_RULES aceita as chaves audio_vitals_minutes, video_movement_minutes e general_minutes. A distância é o intervalo entre o fim do primeiro evento e o início do segundo, ou zero quando os intervalos se sobrepõem. Uma regra específica tem precedência sobre a regra geral. As regras específicas podem gerar atenção quando as duas fontes têm qualidade reconhecida. A regra geral é informativa. Qualidade faltante ou abaixo de 0,60 para confiança de áudio ou qualidade de pose torna a associação inconclusiva. Os scores das modalidades permanecem nas evidências originais. Os registros manuais de movimentação aparecem na linha do tempo. Apenas os eventos de anomalia derivados deles entram na fusão.
+
+A associação é um ClinicalEvent de modalidade fusion. O JSON guarda a regra, versão, IDs das fontes, janela, intervalo, qualidade e datas de criação e atualização. O ID deriva do paciente, da regra e do par ordenado de IDs. O Alert existente guarda o estado atual e suas notas. AlertReview registra cada nova revisão como entrada individual. Resoluções anteriores à migration continuam visíveis pelo timestamp armazenado no alerta. As fontes seguem acessíveis pelo ID original. Relatórios de áudio e vídeo só aparecem quando produzidos pelos respectivos workers.
+
+A conclusão com novos eventos agenda a fusão na mesma transação. O bloqueio por paciente permite reaproveitar um trabalho pendente e serializa a publicação. O worker reconsidera o histórico do paciente, permitindo que eventos atrasados produzam novos pares. Repetições do mesmo par e regra preservam ocorrência e alerta. Mudanças de parâmetros não retiram associações históricas que saíram da janela. O custo cresce com o número de pares dentro das janelas. A atualização é periódica e associações temporais servem para revisão técnica, sem inferência causal ou diagnóstico.
+
+A avaliação gera sete cenários rotulados e mede correspondência de pares sobre eventos sintéticos. Não representa desempenho clínico. O teste de integração publica um evento atrasado em transação separada e verifica a preservação da revisão após nova execução. Na execução local, a avaliação registrou precisão, recall e F1 de 1,00, zero agrupamentos falsos, quatro eventos sem associação e 0,654 ms no motor para sete cenários. Esse tempo exclui banco, fila e interface.

@@ -6,7 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.api import anomalies, media, monitoring, patients
+from app.api import anomalies, fusion, media, monitoring, patients
 from app.api.dependencies import DB, Owner
 from app.core.config import MAX_UPLOAD_BYTES
 from app.services.audio.config import configured, endpoint
@@ -40,7 +40,7 @@ class UploadLimit:
 
 app = FastAPI(title="MedGuard AI — demonstração", version="0.1.0")
 app.add_middleware(UploadLimit)
-for router in (patients.router, media.router, monitoring.router, anomalies.router):
+for router in (patients.router, media.router, monitoring.router, anomalies.router, fusion.router):
     app.include_router(router, prefix="/api")
 
 

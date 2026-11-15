@@ -81,6 +81,7 @@ class Analysis(PatientRecord, Base):
 class ClinicalEvent(PatientRecord, Base):
     __tablename__ = "clinical_events"
     __table_args__ = (
+        Index("ix_clinical_events_patient_time", "patient_id", "timestamp"),
         UniqueConstraint("patient_id", "id"),
         ForeignKeyConstraint(["patient_id", "analysis_id"], ["analyses.patient_id", "analyses.id"]),
     )
@@ -97,6 +98,7 @@ class ClinicalEvent(PatientRecord, Base):
 class Alert(PatientRecord, Base):
     __tablename__ = "alerts"
     __table_args__ = (
+        UniqueConstraint("patient_id", "id", name="uq_alerts_patient_id"),
         ForeignKeyConstraint(
             ["patient_id", "event_id"], ["clinical_events.patient_id", "clinical_events.id"]
         ),
@@ -109,6 +111,17 @@ class Alert(PatientRecord, Base):
     notes: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AlertReview(PatientRecord, Base):
+    __tablename__ = "alert_reviews"
+    __table_args__ = (
+        ForeignKeyConstraint(["patient_id", "alert_id"], ["alerts.patient_id", "alerts.id"]),
+    )
+    alert_id: Mapped[UUID] = mapped_column(index=True)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    status: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str | None] = mapped_column(Text)
 
 
 class VitalSign(PatientRecord, Base):

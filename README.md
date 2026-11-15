@@ -131,3 +131,20 @@ python -m app.services.anomalies.evaluation
 Abra os prontuários ANOM-normal e ANOM-anomaly. O segundo contém uma frequência cardíaca de 125 bpm, uma mudança demonstrativa de 10 para 20 mg e uma lacuna de dois dias sem registros manuais. Consulte as detecções e acesse a Central de alertas para revisar, anotar e resolver. A opção **Executar análise** reaplica as regras sem duplicar eventos da mesma versão. A carga pula prontuários já existentes. Use um ambiente demonstrativo vazio para repetir a carga completa.
 
 As rotas GET e POST em /api/patients/{id}/anomalies/{modality} consultam e enfileiram análises. O sufixo /events retorna as detecções. PUT em /api/patients/{id}/prescriptions/{prescription_id} registra uma nova versão quando há alterações. Use o filtro modality na central de alertas. ANOMALY_RULES aceita um objeto JSON com os parâmetros documentados em [Arquitetura](docs/architecture.md).
+
+## Monitoramento integrado
+
+A linha do tempo aparece na visão geral e no prontuário. Filtre por paciente, modalidade, severidade e intervalo em UTC. Abra **Evidências da associação** para consultar a regra, os eventos de origem e a revisão. A lista e os detalhes atualizam a cada cinco segundos.
+
+O Compose inicia fusion-worker. Para executar localmente, aplique alembic upgrade head e rode python -m app.services.fusion.worker com a mesma DATABASE_URL. A fila é consultada a cada dois segundos quando ociosa. O botão **Reprocessar** reavalia os eventos existentes do paciente, inclusive os anteriores à instalação da Etapa 5.
+
+Para reproduzir a ocorrência e a avaliação, execute a partir de backend com os operadores demonstrativos configurados:
+
+```sh
+python -m app.services.fusion.scenarios --owner demo
+python -m app.services.fusion.scenarios
+```
+
+Abra o prontuário **FUS-coincident** e filtre por **Fusão multimodal**. Abra as evidências e navegue para a revisão na Central de alertas. Registre uma nota, resolva o alerta e use **Reprocessar** no prontuário. A ocorrência e a revisão mantêm os seus identificadores. Os prontuários FUS-isolated, FUS-distant, FUS-isolated-patient, FUS-duplicate, FUS-insufficient e FUS-late ilustram os demais cenários sintéticos.
+
+As rotas estão sob /api/monitoring. GET /timeline consulta eventos e revisões, GET /occurrences/{id} retorna as fontes e POST /patients/{id}/reprocess enfileira uma nova análise. PATCH /api/alerts/{id} mantém o fluxo de revisão.

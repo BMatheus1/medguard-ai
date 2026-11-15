@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from app.api.dependencies import DB, Owner, Paging
 from app.models.clinical import (
     Alert,
+    AlertReview,
     Analysis,
     ClinicalEvent,
     Patient,
@@ -54,7 +55,10 @@ def dashboard(db: DB, owner: Owner):
         "monitored_patients": count(db, monitored),
         "active_alerts": sum(distribution.values()),
         "completed_analyses": count(
-            db, scoped(Analysis, owner).where(Analysis.status == "completed")
+            db,
+            scoped(Analysis, owner).where(
+                Analysis.status == "completed", Analysis.modality != "fusion"
+            ),
         ),
         "total_uploads": count(db, scoped(UploadedFile, owner)),
         "alert_distribution": distribution,
@@ -172,10 +176,17 @@ def get_alert(id: UUID, db: DB, owner: Owner):
 @router.patch("/alerts/{id}", response_model=AlertOut)
 def update_alert(id: UUID, data: AlertPatch, db: DB, owner: Owner):
     alert, event = find_alert(id, db, owner, lock=True)
-    if data.status and data.status != alert.status:
+    changed = data.status is not None and data.status != alert.status
+    if changed and data.status:
         alert.status = data.status
         alert.resolved_at = now() if data.status == "resolved" else None
     if data.note:
         alert.notes = [*alert.notes, {"text": data.note, "timestamp": now().isoformat()}]
+    if changed or data.note:
+        db.add(
+            AlertReview(
+                patient_id=alert.patient_id, alert_id=alert.id, status=alert.status, note=data.note
+            )
+        )
     save(db, alert)
     return alert_out(alert, event)

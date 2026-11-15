@@ -1,5 +1,6 @@
 "use client";
 
+import { Timeline } from "@/features/fusion/timeline";
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -54,6 +55,7 @@ export default function PatientPage() {
         </Panel>
         <Panel title="Arquivos enviados"><FileList files={details.files} /></Panel>
       </div>
+      <Timeline patientId={patient.id} />
     </>}
   </div>;
 }

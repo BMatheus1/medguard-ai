@@ -15,6 +15,7 @@ from app.models.clinical import Alert, Analysis, ClinicalEvent, now
 from app.services.audio.azure import AzureAudio
 from app.services.audio.config import AudioError, endpoint
 from app.services.audio.contract import AudioAnalysisService, AudioResult
+from app.services.fusion.queue import enqueue_fusion
 from app.services.video.worker import ATTEMPTS, LEASE, Job, claim, owned_job
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,8 @@ def complete(db: Session, job: Job, result: AudioResult):
                     description="Expressão na transcrição para revisão técnica.",
                 )
             )
+    if result.critical_terms:
+        enqueue_fusion(db, row.patient_id)
     row.audio_report = result.model_dump(mode="json")
     row.status, row.progress, row.completed_at = "completed", 100, now()
     row.error, row.claim_token, row.lease_until = None, None, None

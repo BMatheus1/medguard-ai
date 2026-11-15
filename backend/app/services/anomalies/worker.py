@@ -30,6 +30,7 @@ from app.services.anomalies.rules import (
     settings,
 )
 from app.services.contracts import MovementSample, ProcessingError
+from app.services.fusion.queue import enqueue_fusion
 from app.services.video.worker import claim, fail, owned_job
 
 logger = logging.getLogger(__name__)
@@ -71,7 +72,9 @@ def process_one(database: Engine, rules: Rules) -> bool:
         with Session(database) as db:
             # Serialize publishing and deduplication per patient across workers.
             db.execute(
-                select(Patient.id).where(Patient.id == job.patient_id).with_for_update()
+                select(Patient.id)
+                .where(Patient.id == job.patient_id)
+                .with_for_update(key_share=True)
             ).one()
             row = db.scalar(select(Analysis).where(*owned_job(job)).with_for_update())
             if row is None:
@@ -128,12 +131,14 @@ def process_one(database: Engine, rules: Rules) -> bool:
                         times and (times[-1].date() - times[0].date()).days >= 6
                     ),
                 }
+            added = False
             for detection in found:
                 evidence = detection.evidence
                 stable = f"{modality}/{evidence['rule']}/{evidence['anchor']}/{rules.version}"
                 event_id = uuid5(patient_id, stable)
                 if db.get(ClinicalEvent, event_id):
                     continue
+                added = True
                 db.add(
                     ClinicalEvent(
                         id=event_id,
@@ -159,6 +164,8 @@ def process_one(database: Engine, rules: Rules) -> bool:
                             description=detection.event_type + " · revisão técnica",
                         )
                     )
+            if added:
+                enqueue_fusion(db, patient_id)
             row.anomaly_report = {
                 "available_checks": checks,
                 "detections": len(found),

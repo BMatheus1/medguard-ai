@@ -9,7 +9,7 @@ export const statusLabels: Record<string, string> = {
   completed: "Concluído", failed: "Falhou", processing: "Processando",
 };
 export const modalityLabels: Record<string, string> = {
-  video: "Vídeo", audio: "Áudio", vitals: "Sinais vitais", prescription: "Prescrição", movement: "Movimentação",
+  fusion: "Fusão multimodal", video: "Vídeo", audio: "Áudio", vitals: "Sinais vitais", prescription: "Prescrição", movement: "Movimentação",
 };
 
 export function Heading({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
