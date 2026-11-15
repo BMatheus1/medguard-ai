@@ -152,3 +152,9 @@ As rotas estão sob /api/monitoring. GET /timeline consulta eventos e revisões,
 ## Validação integrada
 
 O [relatório técnico de validação](docs/validation-report.md) reúne a matriz de rastreabilidade, os resultados, a reprodução com PostgreSQL e Chromium e as verificações ainda pendentes em Docker e Azure.
+
+## Entrega acadêmica
+
+- [Relatório técnico e matriz de rastreabilidade](docs/technical-report.md)
+- [Roteiro de demonstração e geração de mídia](docs/demonstration.md)
+- [Checklist e links da entrega](docs/delivery-checklist.md)
