@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import inspect
 from sqlalchemy.orm import Session
 
 from alembic import command
@@ -22,6 +23,11 @@ def database(tmp_path, monkeypatch):
     engine = make_engine(
         url, **({"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {})
     )
+    existing = set(inspect(engine).get_table_names()) - {"alembic_version"}
+    if existing:
+        engine.dispose()
+        pytest.fail("TEST_DATABASE_URL deve apontar para um banco vazio e descartável.")
+
     from app.db import session
 
     monkeypatch.setattr(session, "engine", engine)

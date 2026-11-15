@@ -8,7 +8,7 @@ from app.core.config import DATABASE_URL
 
 
 def make_engine(url: str, **options) -> Engine:
-    engine = create_engine(url, pool_pre_ping=True, **options)
+    engine = create_engine(url, pool_pre_ping=True, hide_parameters=True, **options)
     if engine.dialect.name == "sqlite":
 
         @event.listens_for(engine, "connect")

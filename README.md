@@ -148,3 +148,7 @@ python -m app.services.fusion.scenarios
 Abra o prontuário **FUS-coincident** e filtre por **Fusão multimodal**. Abra as evidências e navegue para a revisão na Central de alertas. Registre uma nota, resolva o alerta e use **Reprocessar** no prontuário. A ocorrência e a revisão mantêm os seus identificadores. Os prontuários FUS-isolated, FUS-distant, FUS-isolated-patient, FUS-duplicate, FUS-insufficient e FUS-late ilustram os demais cenários sintéticos.
 
 As rotas estão sob /api/monitoring. GET /timeline consulta eventos e revisões, GET /occurrences/{id} retorna as fontes e POST /patients/{id}/reprocess enfileira uma nova análise. PATCH /api/alerts/{id} mantém o fluxo de revisão.
+
+## Validação integrada
+
+O [relatório técnico de validação](docs/validation-report.md) reúne a matriz de rastreabilidade, os resultados, a reprodução com PostgreSQL e Chromium e as verificações ainda pendentes em Docker e Azure.

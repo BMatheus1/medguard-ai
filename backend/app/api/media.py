@@ -39,7 +39,7 @@ def file_metadata(id: UUID, db: DB, owner: Owner):
 def download(id: UUID, db: DB, owner: Owner):
     row = file_metadata(id, db, owner)
     path = UPLOAD_DIR / str(row.id)
-    if not path.is_file():
+    if path.is_symlink() or not path.is_file():
         raise HTTPException(404, "Arquivo indisponível.")
     return FileResponse(
         path,
