@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import MAX_UPLOAD_BYTES, UPLOAD_DIR
 from app.models.clinical import Analysis, Patient, UploadedFile
 from app.schemas.clinical import UploadOut
-from app.schemas.video import Exercise
+from app.schemas.video import Exercise, Side
 
 FORMATS = {
     "video": {".mp4": "video/mp4", ".webm": "video/webm"},
@@ -33,7 +33,12 @@ def media_header(ext: str, header: bytes) -> bool:
 
 
 def store(
-    db: Session, patient: Patient, modality: str, file: UploadFile, exercise: Exercise | None = None
+    db: Session,
+    patient: Patient,
+    modality: str,
+    file: UploadFile,
+    exercise: Exercise | None = None,
+    active_side: Side | None = None,
 ) -> UploadOut:
     filename = (file.filename or "").replace("\\", "/").split("/")[-1]
     ext = Path(filename).suffix.lower()
@@ -77,6 +82,7 @@ def store(
                 modality=modality,
                 status="pending",
                 exercise=exercise if modality == "video" else None,
+                active_side=active_side if modality == "video" else None,
             )
             db.add(row)
             db.flush()

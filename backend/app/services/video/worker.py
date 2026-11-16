@@ -15,10 +15,10 @@ from sqlalchemy.orm import Session
 from app.core.config import UPLOAD_DIR
 from app.db.session import engine
 from app.models.clinical import Alert, Analysis, ClinicalEvent, UploadedFile, now
-from app.schemas.video import Exercise, Reference, VideoReport
+from app.schemas.video import Exercise, Reference, Side, VideoReport
 from app.services.contracts import MediaInput, ProcessingError
 from app.services.fusion.queue import enqueue_fusion
-from app.services.video.config import DEFAULTS, references
+from app.services.video.config import DEFAULTS, references, unilateral_references
 from app.services.video.contract import VideoAnalysisService
 
 logger = logging.getLogger(__name__)
@@ -85,6 +85,7 @@ def claim(db: Session, modality: str = "video", directory: Path | None = None) -
             patient_id=row.patient_id,
             path=(directory or UPLOAD_DIR) / str(media_file.id),
             mime=media_file.mime,
+            active_side=cast(Side | None, row.active_side) if modality == "video" else None,
         )
         if media_file
         else None
@@ -116,7 +117,7 @@ def complete(db: Session, job: Job, report: VideoReport):
             "exercise": report.exercise,
             "joint": "shoulder" if report.exercise == "lateral_arm_raise" else "knee",
             "unit": "deg",
-            "synthetic_media": True,
+            **({"active_side": report.active_side} if report.active_side else {"synthetic_media": True}),
         }
         severity = "warning" if interval.alert else "info"
         db.add(
@@ -213,7 +214,7 @@ def main():
     parser.add_argument("--once", action="store_true", help="Processa até um vídeo e encerra.")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    service = MediaPipeVideo(Path(os.environ["POSE_MODEL_PATH"]))
+    service = MediaPipeVideo(Path(os.environ["POSE_MODEL_PATH"]), unilateral_references())
     patterns = references()
     while True:
         try:

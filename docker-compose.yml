@@ -51,6 +51,7 @@ services:
       POSE_MODEL_PATH: /models/pose_landmarker_lite.task
       MPLCONFIGDIR: /tmp/medguard-matplotlib
       VIDEO_REFERENCES: ${VIDEO_REFERENCES:-}
+      VIDEO_UNILATERAL_REFERENCES: ${VIDEO_UNILATERAL_REFERENCES:-}
     depends_on:
       backend:
         condition: service_healthy

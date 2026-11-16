@@ -31,21 +31,19 @@
 
 ## 2:30–5:00 · Visão computacional
 
-**Narração.** “Seleciono o exercício e envio um clipe demonstrativo. O worker decodifica o vídeo, estima a pose com MediaPipe e calcula os ângulos ao longo do tempo. Neste clipe de referência, a imagem se mantém praticamente estática. Isso explica a amplitude reduzida que aparece no relatório. Posso conferir a sobreposição do esqueleto, comparar os lados e abrir o trecho que originou o desvio.”
+**Narração.** “O REHAB24-6 registra este exercício com o braço direito. Escolho o modo unilateral e o lado direito. O MediaPipe estima a pose e o gráfico mostra a evolução do ângulo do ombro. O algoritmo localiza a subida, o pico e o retorno. Posso abrir o trecho e verificar a amplitude junto com a cobertura.”
 
-**Tela e ação.** Em Análise de vídeo, selecione ANOM-normal, marque Elevação lateral dos braços e envie `pose.mp4`. Abra o relatório pré-processado no histórico. Reproduza alguns segundos, mostre o esqueleto, o gráfico e clique em **Ver trecho**.
+**Tela e ação.** Abra Análise de vídeo, escolha o prontuário fictício, Elevação lateral dos braços, Unilateral e Direito. Use o recorte local autorizado PM_012, câmera 17, repetição 1. Abra o resultado preparado. Mostre a sobreposição, a curva direita, a amplitude por repetição e clique em **Ver repetição**. Cite Černek, Sedmidubsky e Budikova (SISAP 2024) no slide.
 
-**Evidência.** Clipe de 3 s, 24 amostras e amplitude observada de 1,2° à esquerda e 2,3° à direita na referência preparada. O teste representa pose estática, com geometria de exercícios completos exercitada por sequências controladas nos testes. [Geração e verificação](demonstration.md)
+**Evidência.** O recorte de referência teve 100% de cobertura, um ciclo com amplitude estimada de 92,4° e 94,5° de amplitude no recorte. A diferença entre os braços faz parte do protocolo. A validação de contagem usou recortes com uma repetição anotada. [Reprodução e licença](demonstration.md#demonstração-unilateral-com-rehab24-6)
 
 ## 5:00–7:00 · Áudio e Azure
 
 **Narração com resultado real disponível.** “Esta fala é fictícia. O worker normaliza o áudio e solicita a transcrição em português brasileiro ao Azure Speech. O Azure Language extrai frases-chave e estima o sentimento do texto. Vou abrir um trecho pelo timestamp e mostrar como o painel destaca as expressões de interesse. Uma expressão extraída requer interpretação humana.”
 
-**Narração para o modo local desta revisão.** “O player reproduz a gravação fictícia. Neste ambiente, os serviços Azure estão sem configuração. O upload fica pendente. Os testes verificaram timestamps, frases-chave e sentimento com respostas controladas. A validação no serviço real ainda está pendente.”
-
 **Tela e ação.** Envie `consulta.wav` e abra o áudio preparado. Reproduza poucos segundos. Se houver um relatório produzido por Azure durante o ensaio, mostre os segmentos, os termos e o sentimento que efetivamente aparecerem. Caso contrário, mostre o status pendente e a indicação de indisponibilidade.
 
-**Evidência.** WAV local de 9,91 s. Reprodução local e integração controlada são verificações distintas. [Validação Azure](validation-report.md#resultados-e-evidências)
+**Evidência.** No ensaio com Azure, a consulta fictícia produziu três trechos com timestamps, frases-chave e sentimento textual negativo de 0,89. [Validação Azure](validation-report.md#azure-real-e-evidências-ponta-a-ponta)
 
 ## 7:00–9:30 · Anomalias clínicas
 
@@ -73,7 +71,7 @@
 
 ## 13:00–14:00 · Limitações e conclusão
 
-**Narração.** “O projeto reúne evidências e dá ao operador uma trilha para revisão. As medidas dependem de enquadramento, qualidade da gravação e completude dos registros. Os alertas dependem de regras, e a aplicação tem finalidade demonstrativa, sem diagnóstico clínico. Ainda precisamos confirmar Azure real e o ambiente Docker completo, além de conferir a entrega com o enunciado original.”
+**Narração.** “O projeto reúne evidências e dá ao operador uma trilha para revisão. As medidas dependem de enquadramento, qualidade da gravação e completude dos registros. Os alertas dependem de regras, e a aplicação tem finalidade demonstrativa, sem diagnóstico clínico. A avaliação clínica e a conferência da entrega com o enunciado original continuam pendentes.”
 
 **Tela e ação.** Mostre as limitações do relatório e o checklist. Encerre com o link do repositório e do relatório.
 

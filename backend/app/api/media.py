@@ -10,7 +10,7 @@ from app.core.config import UPLOAD_DIR
 from app.models.clinical import Analysis, UploadedFile
 from app.repositories.clinical import page, patient, require, scoped
 from app.schemas.clinical import AnalysisOut, FileOut, Page, UploadOut
-from app.schemas.video import Exercise, QueueVideo, VideoReport
+from app.schemas.video import Exercise, QueueVideo, Side, VideoMode, VideoReport
 from app.services.audio.config import configured
 from app.services.audio.contract import AudioResult
 from app.services.uploads import store
@@ -26,8 +26,14 @@ def upload(
     patient_id: Annotated[UUID, Form()],
     file: Annotated[UploadFile, File()],
     exercise: Annotated[Exercise | None, Form()] = None,
+    mode: Annotated[VideoMode | None, Form()] = None,
+    active_side: Annotated[Side | None, Form()] = None,
 ):
-    return store(db, patient(db, owner, patient_id), modality, file, exercise)
+    if (mode == "unilateral") != (active_side is not None) or (
+        mode is not None and (modality != "video" or exercise is None)
+    ):
+        raise HTTPException(422, "Informe o exercício e selecione um lado apenas no modo unilateral.")
+    return store(db, patient(db, owner, patient_id), modality, file, exercise, active_side)
 
 
 @router.get("/uploads/{id}", response_model=FileOut)
@@ -101,6 +107,8 @@ def requeue(id: UUID, data: QueueVideo, db: DB, owner: Owner):
         scoped(Analysis, owner).where(Analysis.id == id, Analysis.modality.in_(("audio", "video"))),
     )
     exercise = data.exercise or row.exercise if row.modality == "video" else None
+    if row.modality == "audio" and data.mode is not None:
+        raise HTTPException(422, "O modo de exercício é aplicável somente a vídeo.")
     if row.modality == "audio" and not configured():
         raise HTTPException(503, "Configure Azure Speech e Language para reprocessar o áudio.")
     if (row.modality == "video" and not exercise) or row.file_id is None:
@@ -111,10 +119,16 @@ def requeue(id: UUID, data: QueueVideo, db: DB, owner: Owner):
         raise HTTPException(409, "Apenas falhas e vídeos sem exercício podem voltar à fila.")
     updated = db.execute(
         update(Analysis)
-        .where(Analysis.id == id, Analysis.status == row.status, Analysis.exercise == row.exercise)
+        .where(
+            Analysis.id == id,
+            Analysis.status == row.status,
+            Analysis.exercise == row.exercise,
+            Analysis.active_side == row.active_side,
+        )
         .values(
             status="pending",
             exercise=exercise,
+            active_side=data.active_side if data.mode is not None else row.active_side,
             attempts=0,
             progress=0,
             completed_at=None,

@@ -23,3 +23,5 @@
 - [ ] Se houver espera de processamento, abra o relatório já pronto no histórico e indique quando ele foi preparado.
 - [ ] Antes da publicação, reproduza o arquivo do início ao fim. Confira legibilidade, volume, privacidade, duração e reprodução dos dois clipes.
 - [ ] Após publicar o vídeo, valide o link em uma sessão com as permissões previstas para a banca e atualize o checklist da entrega. [Roteiro final](final-presentation-script.md)
+
+- [ ] Prepare localmente o recorte PM_012, câmera 17, repetição 1. Verifique o relatório em modo Unilateral / Direito, a reprodução, a sobreposição e o botão **Ver repetição**. Cite o artigo de Černek, Sedmidubsky e Budikova no vídeo. Atribuição e condições estão no [relatório de validação](validation-report.md#validação-com-vídeos-reais-de-fisioterapia--rehab24-6).

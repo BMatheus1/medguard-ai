@@ -9,8 +9,8 @@
 | Relatório técnico | Disponível | [Relatório acadêmico](technical-report.md) |
 | Dados e exemplos | Preparados para ensaio local | [Roteiro técnico](demonstration.md), [dados](../datasets/README.md) e scripts de mídia |
 | Testes e evidências | 50 testes em PostgreSQL na Etapa 8 | [Relatório da Etapa 6](validation-report.md) e revisão de apresentação abaixo |
-| Azure Speech e Language | Validação controlada concluída | Validar transcrição, termos e sentimentos no serviço real com recursos autorizados |
-| Docker Compose | Inspeção estática registrada | Executar e verificar serviços e volumes em ambiente com Docker |
+| Azure Speech e Language | Chamada real validada com áudio fictício | Preparar o relatório para a apresentação |
+| Docker Compose | Pilha validada com persistência | Confirmar serviços no ensaio |
 | Roteiro e checklist de gravação | Disponíveis no workspace | [Roteiro de 14 minutos](final-presentation-script.md) e [preparação](recording-checklist.md) |
 | Vídeo de apresentação | Pendente | Gravar, publicar e conferir duração e acesso |
 | Links finais | Parciais | Adicionar link do vídeo e da submissão, quando disponíveis |
@@ -19,4 +19,11 @@
 
 A rodada no PostgreSQL descartável passou com 50 testes em 18,52 s. O Ruff também passou para o gerador de vídeo. A revisão no Chromium usou os prontuários sintéticos e um banco SQLite isolado. Foram conferidos dashboard, navegação, gráficos, reprodução de vídeo e áudio, sobreposição de esqueleto, as três modalidades de anomalias e a central de alertas, incluindo a mudança para Em revisão, o registro de observação e a resolução. A revisão usou 1440 × 900 em desktop e conferiu dashboard e central também em 390 × 844. Uma indisponibilidade controlada confirmou o estado de carregamento, a mensagem de erro e a repetição da consulta.
 
-O clipe de pose é derivado de uma imagem estática e serve para demonstrar inferência, ângulos e amplitude reduzida. A verificação com exercícios completos permanece limitada aos testes de geometria e casos sintéticos. A reprodução do áudio demonstra o player local. Transcrição, termos e sentimento com Azure real permanecem pendentes. Os eventos do seed permitem mostrar a fusão com a origem sintética visível. As métricas do relatório descrevem cenários demonstrativos e a aplicação tem finalidade de revisão técnica.
+Para vídeo, mostre o recorte unilateral e a navegação por repetição. Para áudio, mostre o relatório persistido da consulta fictícia processada pelo Azure. Identifique os eventos do seed da fusão como sintéticos.
+
+## Atualização da validação acadêmica
+
+- [x] Docker Compose e Azure Speech e Language verificados com chamada real e áudio fictício. [Evidências](validation-report.md#validação-no-docker-desktop)
+- [x] Análise unilateral avaliada com 12 repetições reais do REHAB24-6. [Procedimento e limitações](validation-report.md#validação-com-vídeos-reais-de-fisioterapia--rehab24-6)
+- [ ] Ensaiar a apresentação de 14 minutos, incluindo o recorte unilateral e a atribuição do dataset. [Roteiro final](final-presentation-script.md)
+- [ ] Gravar o vídeo e conferir o link final com as permissões da banca.

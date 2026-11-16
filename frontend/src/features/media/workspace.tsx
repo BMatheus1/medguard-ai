@@ -8,7 +8,7 @@ import { useSession } from "@/components/session";
 import { Button } from "@/components/ui/button";
 import { AudioResults } from "@/features/media/audio-results";
 import { FileList } from "@/features/media/files";
-import { exercises, VideoResults } from "@/features/media/video-results";
+import { exercises, VideoProtocolFields, VideoResults } from "@/features/media/video-results";
 import { PatientSelect } from "@/features/patients/select";
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage } from "@/lib/api";
@@ -22,6 +22,7 @@ export function MediaWorkspace({ modality, initialId }: { modality: "audio" | "v
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [unilateral, setUnilateral] = useState(false);
   const settings = useApi<Integrations>("/integrations/status");
   const list = useApi<Page<Analysis>>(`/analyses?modality=${modality}&offset=${offset}&limit=10`, 7000);
   const detail = useApi<Analysis>(activeId ? "/analyses/" + activeId : null, 2500);
@@ -46,13 +47,13 @@ export function MediaWorkspace({ modality, initialId }: { modality: "audio" | "v
     setError(""); setBusy(true);
     try {
       const saved = await api<{ analysis: Analysis }>(`/uploads/${modality}`, key, { method: "POST", body });
-      setActive(saved.analysis.id); setOffset(0); list.refresh(); form.reset();
+      setActive(saved.analysis.id); setOffset(0); list.refresh(); form.reset(); setUnilateral(false);
     } catch (error) { setError(errorMessage(error)); }
     finally { setBusy(false); }
   }
   return <div className="stack">
     <Heading title={video ? "Análise de vídeo" : "Análise de áudio"}
-      description={video ? "Associe vídeos sintéticos a prontuários de demonstração." : "Associe gravações sintéticas a prontuários de demonstração."} />
+      description={video ? "Associe vídeos autorizados a prontuários de demonstração." : "Associe gravações sintéticas a prontuários de demonstração."} />
     <p className="notice"><Info size={17} /> {video ? "O processamento local começa após o envio. Use somente gravações demonstrativas." : "Azure recebe o áudio e a transcrição quando configurado. Use gravações fictícias."}</p>
     <Feedback {...settings} />
     {!video && settings.data && !audioReady && <p className="notice">Azure Speech ou Language indisponível. Envio e histórico continuam disponíveis. Consulte o README para configurar a análise.</p>}
@@ -62,7 +63,8 @@ export function MediaWorkspace({ modality, initialId }: { modality: "audio" | "v
           <PatientSelect value={patient} onChange={setPatient} />
           {video && <label>Exercício<select name="exercise">{Object.entries(exercises).map(([id, name]) =>
             <option key={id} value={id}>{name}</option>)}</select></label>}
-          <label>Arquivo sintético<input name="file" type="file" required accept={video ? ".mp4,.webm" : ".wav,.mp3,.m4a"} /></label>
+          {video && <VideoProtocolFields unilateral={unilateral} setUnilateral={setUnilateral} />}
+          <label>{video ? "Arquivo de vídeo" : "Arquivo sintético"}<input name="file" type="file" required accept={video ? ".mp4,.webm" : ".wav,.mp3,.m4a"} /></label>
           <Feedback error={error} />
           <div><Button disabled={busy || !patient}><FileUp size={16} />{busy ? "Enviando…" : "Enviar arquivo"}</Button></div>
         </form>

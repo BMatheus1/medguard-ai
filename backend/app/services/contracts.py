@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, JsonValue
 
 from app.schemas.clinical import Modality, Severity
+from app.schemas.video import Side
 
 
 class ProcessingError(Exception):
@@ -24,6 +25,7 @@ class MediaInput(BaseModel):
     patient_id: UUID
     path: Path
     mime: str
+    active_side: Side | None = None
 
 
 class MovementSample(BaseModel):

@@ -67,6 +67,7 @@ class FileOut(OwnedOut):
 class AnalysisOut(OwnedOut):
     file_id: UUID | None
     exercise: str | None
+    active_side: Literal["left", "right"] | None = None
     progress: int
     attempts: int
     modality: str

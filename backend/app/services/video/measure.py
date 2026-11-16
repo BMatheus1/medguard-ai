@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from app.schemas.video import Exercise, Interval, Reference, Sample
+from app.schemas.video import Exercise, Interval, Reference, Sample, Side, UnilateralReference
 
 JOINTS = {
     "lateral_arm_raise": ((23, 11, 13), (24, 12, 14)),
@@ -23,14 +23,19 @@ def angle(a: Point, b: Point, c: Point) -> float | None:
 def measure(
     time: float,
     exercise: Exercise,
-    reference: Reference,
+    reference: Reference | UnilateralReference,
     world: list[Point],
     image: list[Point],
+    active_side: Side | None = None,
 ) -> Sample:
     values: list[float | None] = []
     qualities: list[float] = []
-    for ids in JOINTS[exercise]:
-        quality = min((min(world[i][3], image[i][3]) for i in ids), default=0) if world else 0
+    for side, ids in zip(("left", "right"), JOINTS[exercise], strict=True):
+        quality = (
+            min(min(world[i][3], image[i][3]) for i in ids)
+            if world and image and active_side in (None, side)
+            else 0
+        )
         value = angle(*(world[i] for i in ids)) if quality >= reference.min_visibility else None
         if value is not None and exercise == "knee_flexion_extension":
             value = 180 - value

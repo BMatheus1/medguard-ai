@@ -10,10 +10,11 @@ import cv2
 import mediapipe as mp
 
 from app.core.config import MAX_UPLOAD_BYTES
-from app.schemas.video import Exercise, Reference, Sample, VideoReport
+from app.schemas.video import Exercise, Reference, Sample, Side, UnilateralReference, VideoReport
 from app.services.contracts import MediaInput, ProcessingError
 from app.services.uploads import media_header
 from app.services.video.measure import Point, measure, summarize
+from app.services.video.unilateral import summarize_unilateral
 
 MAX_DURATION = 120
 MAX_DIMENSION = 1920
@@ -24,8 +25,13 @@ FORMATS = {"video/mp4": (".mp4", "mov"), "video/webm": (".webm", "matroska")}
 
 
 class MediaPipeVideo:
-    def __init__(self, model: Path):
+    def __init__(
+        self,
+        model: Path,
+        unilateral: dict[tuple[Exercise, Side], UnilateralReference] | None = None,
+    ):
         self.model_bytes = model.read_bytes()
+        self.unilateral = unilateral or {}
         self.version = (
             f"pose-v1/mp{mp.__version__}/{hashlib.sha256(self.model_bytes).hexdigest()[:12]}"
         )
@@ -37,6 +43,8 @@ class MediaPipeVideo:
         reference: Reference,
         progress: Callable[[int], None],
     ) -> VideoReport:
+        side = media.active_side
+        protocol = self.unilateral.get((exercise, side), UnilateralReference()) if side else None
         samples: list[Sample] = []
         deadline = time.monotonic() + 180
         try:
@@ -131,7 +139,12 @@ class MediaPipeVideo:
                             image = points(detection.pose_landmarks)
                             samples.append(
                                 measure(
-                                    round(frame.time - first, 3), exercise, reference, world, image
+                                    round(frame.time - first, 3),
+                                    exercise,
+                                    protocol or reference,
+                                    world,
+                                    image,
+                                    side,
                                 )
                             )
                             progress(min(95, int(5 + 90 * elapsed / duration)))
@@ -146,8 +159,7 @@ class MediaPipeVideo:
         except (av.error.FFmpegError, FileNotFoundError, KeyError, OverflowError) as exc:
             raise ProcessingError("invalid_input", False) from exc
 
-        coverage, rom, intervals = summarize(samples, reference, SAMPLE_HZ, duration)
-        return VideoReport(
+        report = VideoReport(
             exercise=exercise,
             algorithm_version=self.version,
             reference=reference,
@@ -155,11 +167,30 @@ class MediaPipeVideo:
             height=height,
             duration=duration,
             sample_hz=SAMPLE_HZ,
-            coverage=coverage,
-            rom=rom,
-            intervals=intervals,
+            coverage={},
+            rom={},
+            intervals=[],
             samples=samples,
         )
+        if side is None or protocol is None:
+            report.coverage, report.rom, report.intervals = summarize(
+                samples, reference, SAMPLE_HZ, duration
+            )
+            return report
+
+        coverage, amplitude, intervals, repetitions, assessment = summarize_unilateral(
+            samples, side, protocol, SAMPLE_HZ, duration
+        )
+        report.algorithm_version = self.version.replace("pose-v1/", "pose-v2-uni/", 1)
+        report.reference = None
+        report.active_side = side
+        report.unilateral_reference = protocol
+        report.coverage = {side: coverage}
+        report.rom = {side: amplitude}
+        report.intervals = intervals
+        report.repetitions = repetitions
+        report.assessment = assessment
+        return report
 
 
 def points(rows) -> list[Point]:

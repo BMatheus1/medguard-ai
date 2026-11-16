@@ -3,6 +3,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 Exercise = Literal["lateral_arm_raise", "knee_flexion_extension"]
+Side = Literal["left", "right"]
+VideoMode = Literal["bilateral", "unilateral"]
 
 
 class Reference(BaseModel):
@@ -31,6 +33,37 @@ class Sample(BaseModel):
     skeleton: dict[int, tuple[float, float]]
 
 
+class UnilateralReference(BaseModel, extra="forbid"):
+    min_visibility: float = Field(default=0.6, ge=0.1, le=1)
+    min_coverage: float = Field(default=0.7, ge=0.1, le=1)
+    min_observation_seconds: float = Field(default=2, ge=1, le=120)
+    min_excursion: float = Field(default=20, gt=0, le=180)
+    return_tolerance: float = Field(default=15, gt=0, le=180)
+    min_phase_seconds: float = Field(default=0.25, gt=0, le=60)
+    minimum_rom: float | None = Field(default=None, gt=0, le=180)
+    source: str | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def validate_protocol(self):
+        if self.return_tolerance >= self.min_excursion:
+            raise ValueError("A tolerância de retorno deve ser menor que a excursão mínima.")
+        if self.minimum_rom is not None and (
+            not self.source or not self.source.strip() or self.minimum_rom < self.min_excursion
+        ):
+            raise ValueError("Informe a origem da ROM mínima e respeite a excursão detectável.")
+        return self
+
+
+class Repetition(BaseModel):
+    start: float
+    peak: float
+    end: float
+    minimum_angle: float
+    maximum_angle: float
+    rom: float
+    below_reference: bool | None = None
+
+
 class Interval(BaseModel):
     kind: Literal["asymmetry", "reduced_rom", "low_confidence"]
     side: Literal["left", "right", "bilateral"]
@@ -45,7 +78,11 @@ class Interval(BaseModel):
 class VideoReport(BaseModel):
     exercise: Exercise
     algorithm_version: str
-    reference: Reference
+    reference: Reference | None = None
+    active_side: Side | None = None
+    unilateral_reference: UnilateralReference | None = None
+    repetitions: list[Repetition] = Field(default_factory=list)
+    assessment: Literal["measured", "insufficient_quality", "no_complete_cycle"] | None = None
     width: int
     height: int
     duration: float
@@ -58,3 +95,11 @@ class VideoReport(BaseModel):
 
 class QueueVideo(BaseModel):
     exercise: Exercise | None = None
+    mode: VideoMode | None = None
+    active_side: Side | None = None
+
+    @model_validator(mode="after")
+    def validate_side(self):
+        if (self.mode == "unilateral") != (self.active_side is not None):
+            raise ValueError("Selecione um lado apenas para o modo unilateral.")
+        return self

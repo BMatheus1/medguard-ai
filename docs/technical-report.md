@@ -100,6 +100,16 @@ A avaliação de anomalias abrange 11 cenários distribuídos em quatro grupos. 
 
 Os tempos dos workers vêm de uma rodada local e incluem obtenção de um trabalho disponível, processamento e persistência. A espera na fila e a carga sustentada ficaram fora da medição. [Ambiente e metodologia de medição](validation-report.md#tempos-observados)
 
+### Protocolo unilateral e avaliação com REHAB24-6
+
+No modo bilateral, o worker mantém a comparação entre lados. No modo unilateral, o upload guarda o lado ativo e o relatório calcula apenas os ângulos e a cobertura daquele lado. Para o ombro, o Pose Landmarker estima os pontos 3D de quadril, ombro e cotovelo. O motor aplica o arcocosseno do produto escalar normalizado dos vetores com origem no ombro. A amplitude é a diferença entre o maior e o menor ângulo válido. A projeção 2D informa a sobreposição, enquanto a confiança dos pontos 2D e 3D controla a aceitação de cada medida. Uma única vista limita a observação de profundidade, sobretudo em oclusões e movimentos fora do plano.
+
+A segmentação detecta excursão, pico e retorno em blocos consecutivos de amostras confiáveis. Salto acima da excursão mínima, retorno dentro da tolerância e duração mínima em cada fase são critérios técnicos para identificar um ciclo. A amplitude por ciclo usa somente seu intervalo. Quando a cobertura ou duração não basta, a análise retorna qualidade insuficiente. Com qualidade suficiente mas sem retorno detectável, a contagem fica inconclusiva. A amplitude mínima para revisão depende de referência explícita por exercício e lado, com origem registrada.
+
+Na avaliação do exercício Arm Abduction, 12 repetições de seis voluntários, recortadas pelas anotações do REHAB24-6, tiveram cobertura angular direita de 100% e um ciclo detectado por recorte. Não houve intervalo de assimetria no modo unilateral. As classes de execução global apresentam amplitudes sobrepostas na amostra ampliada e não fornecem referência angular nem critérios equivalentes aos eventos do motor. A análise foi descritiva. A amostra não estabelece desempenho clínico. [Procedimento, dados e resultados por repetição](validation-report.md#validação-com-vídeos-reais-de-fisioterapia--rehab24-6)
+
+O ensaio com consulta fictícia no Docker obteve HTTP 200 no Azure Speech e nas duas operações do Azure Language. O sistema persistiu três trechos com timestamps, frases-chave e sentimento negativo, com escore 0,89. [Evidência da chamada real](validation-report.md#azure-real-e-evidências-ponta-a-ponta)
+
 ## 6. Evidências e rastreabilidade
 
 O PDF original da FIAP não foi localizado no workspace. A tabela usa os requisitos funcionais documentados no projeto. A conferência literal com o enunciado permanece pendente.
@@ -112,20 +122,20 @@ O PDF original da FIAP não foi localizado no workspace. A tabela usa os requisi
 | Alterações em prescrições | Prescrições | Comparação de versões, dose e duplicação | [patients.py](../backend/app/api/patients.py), [rules.py](../backend/app/services/anomalies/rules.py) | [Anomalias](../backend/tests/test_anomalies.py) | Versões e alertas preservados no histórico | Validado em cenários sintéticos |
 | Movimentação de pacientes | Anomalias | Mediana de lacunas e referência diária individual | [rules.py](../backend/app/services/anomalies/rules.py) | [Anomalias](../backend/tests/test_anomalies.py) | Lacuna incomum detectada em registros manuais | Validado em cenários sintéticos |
 | Fusão multimodal | Fusão e linha do tempo | Associação temporal por paciente e par de fontes | [rules.py](../backend/app/services/fusion/rules.py), [timeline.tsx](../frontend/src/features/fusion/timeline.tsx) | [Fusão](../backend/tests/test_fusion.py), [Chromium](../frontend/tests/monitoring-smoke.mjs) | Associação, acesso a fontes e evento atrasado verificados | Validado em banco e navegador |
-| Integração Azure | Speech e Language | Integrações REST para transcrição, frases-chave e sentimento | [azure.py](../backend/app/services/audio/azure.py) | [Áudio](../backend/tests/test_audio.py), [Validação](../backend/tests/test_validation.py) | Contratos, persistência, autenticação rejeitada, timeout e limite exercitados | Serviço real pendente |
+| Integração Azure | Speech e Language | Integrações REST para transcrição, frases-chave e sentimento | [azure.py](../backend/app/services/audio/azure.py) | [Áudio](../backend/tests/test_audio.py), [Validação](../backend/tests/test_validation.py) | Contratos, persistência, autenticação rejeitada, timeout e limite exercitados | Azure real verificado com áudio fictício |
 | Alertas automáticos | Workers e central | Regras por modalidade, limiares e trilha de revisão | [monitoring.py](../backend/app/api/monitoring.py), [worker de fusão](../backend/app/services/fusion/worker.py) | [Validação](../backend/tests/test_validation.py) | Alerta criado, resolvido e preservado após reprocessamento | Validado no fluxo demonstrativo |
 
 ## 7. Discussão
 
-A amostra de vídeo verifica a execução da inferência e a integridade do relatório. Sua origem em um quadro estático limita a avaliação de exercícios completos. Oclusão, perspectiva e baixa confiança podem reduzir a cobertura. Na análise de áudio, ruído, mudanças de interlocutor, negação e contexto podem alterar a interpretação. A qualidade da transcrição em consultas ainda depende de uma avaliação com gravações rotuladas e Azure real.
+O clipe estático verifica a inferência e a integridade do relatório. Os recortes do REHAB24-6 verificam a segmentação em exercícios completos previamente anotados. Oclusão, perspectiva e baixa confiança podem reduzir a cobertura. Na análise de áudio, ruído, mudanças de interlocutor, negação e contexto podem alterar a interpretação. A qualidade da transcrição em consultas ainda depende de uma avaliação com gravações rotuladas.
 
 A irregularidade de horários e a falta de registros podem enfraquecer referências individuais. Um intervalo na movimentação descreve ausência de anotação. Na fusão, prontuários com muitos eventos podem concentrar coincidências temporais e produzir falsos positivos. A proximidade temporal fundamenta apenas a seleção de ocorrências para revisão. Os experimentos pequenos servem à verificação funcional e não sustentam estimativas de generalização clínica.
 
-O PostgreSQL e o navegador foram exercitados localmente. A execução conjunta das imagens e a persistência dos volumes após reinício precisam de confirmação em Docker. A qualidade e os custos dos serviços Azure dependem do recurso e da região usados.
+O Docker Compose foi validado com PostgreSQL e com persistência após reinício. [Evidências no Docker Desktop](validation-report.md#validação-no-docker-desktop) A qualidade e os custos dos serviços Azure dependem do recurso e da região usados.
 
 ## 8. Conclusão
 
-O projeto integrou mídia e registros estruturados em um histórico consultável com evidências de origem e revisão humana. Os testes confirmaram a comunicação entre os módulos, o processamento de pose, a persistência das ocorrências e a preservação da revisão. As próximas validações são a chamada a Azure Speech e Language com recursos autorizados, a execução completa do Compose e a conferência literal com o PDF da FIAP. Uma avaliação clínica futura dependeria de dados autorizados e rotulados, protocolos adequados e revisão especializada.
+O projeto integrou mídia e registros estruturados em um histórico consultável com evidências de origem e revisão humana. Os testes confirmaram a comunicação entre os módulos, o processamento de pose, a persistência das ocorrências e a preservação da revisão. O serviço Azure e o Compose foram verificados em ambiente de demonstração. A conferência literal com o PDF da FIAP permanece pendente. Uma avaliação clínica futura dependeria de dados autorizados e rotulados, protocolos adequados e revisão especializada.
 
 ## 9. Referências
 
@@ -135,3 +145,4 @@ O projeto integrou mídia e registros estruturados em um histórico consultável
 - FastAPI, SQLAlchemy e PostgreSQL. [FastAPI](https://fastapi.tiangolo.com/), [SQLAlchemy 2.0](https://docs.sqlalchemy.org/en/20/) e [bloqueios em SELECT no PostgreSQL](https://www.postgresql.org/docs/current/sql-select.html).
 - Vercel. [Documentação do Next.js App Router](https://nextjs.org/docs/app).
 - MedGuard AI. [Geradores e dados de demonstração](../datasets/README.md), [arquitetura](architecture.md) e [relatório de validação](validation-report.md).
+- Černek, A., Sedmidubsky, J. e Budikova, P. (2024). REHAB24-6: Physical Therapy Dataset for Analyzing Pose Estimation Methods. 17th International Conference on Similarity Search and Applications (SISAP), Springer. [Registro REHAB24-6 v1 no Zenodo](https://zenodo.org/records/13305826).

@@ -47,6 +47,8 @@ Exemplo de ajuste pelo ambiente:
 
 O modelo acompanha uma pessoa e não classifica o exercício. A comparação bilateral presume execução simultânea. O ângulo de elevação usa a direção do tronco e não distingue os planos lateral e frontal do movimento. Oclusões, câmera inclinada, perspectiva e movimento fora do enquadramento afetam as estimativas. A frequência de amostragem pode perder desvios rápidos. Um vídeo sem pessoa pode concluir com zero cobertura e medidas indisponíveis. O painel conta essa execução como concluída e registra a falta de medidas no relatório.
 
+No modo unilateral, `analyses.active_side` guarda o lado selecionado. Um campo nulo mantém o percurso bilateral e os relatórios históricos. O mesmo worker mede apenas a articulação ativa e persiste o protocolo e as repetições no JSON do relatório. Trechos sem pontos confiáveis interrompem a segmentação. A fase de elevação e a de retorno têm duração mínima. O motor compara amplitudes por ciclo quando existe um protocolo compatível configurado com origem. A fila, autorização, mídia privada e revisão de alertas seguem o fluxo compartilhado.
+
 ## Processamento de áudio
 
 O worker usa a mesma fila e o token de posse do vídeo. Processa uma gravação por vez, com até três tentativas e espera antes de repetir falhas transitórias. Uma falha de autenticação encerra a tentativa como permanente. O operador pode solicitar novo processamento após corrigir a configuração. A conclusão grava relatório, eventos e alertas na mesma transação, com identificadores determinísticos. Um resultado concluído preserva a revisão existente.

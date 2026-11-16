@@ -23,6 +23,7 @@ export type Analysis = {
   id: string; patient_id: string; file_id: string | null; modality: "audio" | "video" | "vitals" | "prescription" | "movement";
   status: string; created_at: string; completed_at: string | null; error: string | null;
   exercise: string | null; progress: number; attempts: number;
+  active_side?: "left" | "right" | null;
 };
 export type Alert = {
   id: string; patient_id: string; severity: Severity; status: Status; description: string;

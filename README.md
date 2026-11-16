@@ -122,6 +122,8 @@ Para rodar testes de inferência, configure `POSE_MODEL_PATH`. Para o teste posi
 
 Os valores são referências técnicas ajustáveis, sem uso diagnóstico. Ainda não há amostras de exercícios rotuladas suficientes para estimar precisão, recall e F1. A [arquitetura](docs/architecture.md) descreve o cálculo, os limites e os casos inconclusivos.
 
+O formulário de vídeo aceita os modos **Bilateral** e **Unilateral**. No unilateral, escolha direito ou esquerdo. O relatório mostra somente a série do membro ativo e os ciclos detectados. Para configurar protocolos independentes, use `VIDEO_UNILATERAL_REFERENCES` no formato de objeto por exercício e lado, por exemplo `{"lateral_arm_raise":{"right":{"min_coverage":0.75}}}`. Para habilitar a comparação de amplitude de um ciclo, indique conjuntamente `minimum_rom` (graus) e `source` (origem do protocolo). A configuração padrão mede sem emitir alertas de amplitude unilateral. [Detalhes experimentais](docs/validation-report.md#validação-com-vídeos-reais-de-fisioterapia--rehab24-6)
+
 ## Analisar áudio
 
 Crie recursos Azure AI Speech com Fast Transcription disponível e Azure AI Language com análise de sentimentos e frases-chave. Configure as quatro variáveis de .env.example para os endpoints HTTPS de cada recurso e as respectivas chaves. Use endpoints de recurso em cognitiveservices.azure.com ou endpoints regionais api.cognitive.microsoft.com. Reinicie o backend e o worker de áudio após alterar as variáveis.
@@ -168,7 +170,7 @@ As rotas estão sob /api/monitoring. GET /timeline consulta eventos e revisões,
 
 ## Validação integrada
 
-O [relatório técnico de validação](docs/validation-report.md) reúne a matriz de rastreabilidade, os resultados, a reprodução com PostgreSQL e Chromium e as verificações ainda pendentes em Docker e Azure.
+O [relatório técnico de validação](docs/validation-report.md) reúne a matriz de rastreabilidade, os resultados, a reprodução com PostgreSQL e Chromium e a verificação com Docker e Azure real.
 
 ## Entrega acadêmica
 
