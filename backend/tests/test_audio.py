@@ -14,8 +14,8 @@ from app.services.audio.azure import AzureAudio
 from app.services.audio.config import AudioError, Endpoint
 from app.services.contracts import MediaInput
 
-SPEECH = Endpoint("https://speech.cognitiveservices.microsoft.com", "test")
-LANGUAGE = Endpoint("https://language.cognitiveservices.microsoft.com", "test")
+SPEECH = Endpoint("https://speech.api.cognitive.microsoft.com", "test")
+LANGUAGE = Endpoint("https://language.cognitiveservices.azure.com", "test")
 
 
 def recording(path, silent=False):

@@ -185,10 +185,13 @@ def test_azure_transport_errors(tmp_path, failure):
 
 def test_azure_endpoint_format(monkeypatch):
     monkeypatch.setenv("AZURE_SPEECH_KEY", "test")
-    monkeypatch.setenv("AZURE_SPEECH_ENDPOINT", "https://speech.cognitiveservices.microsoft.com/")
+    monkeypatch.setenv("AZURE_SPEECH_ENDPOINT", SPEECH.url + "/")
     assert endpoint("SPEECH") == SPEECH
+    monkeypatch.setenv("AZURE_LANGUAGE_KEY", "test")
+    monkeypatch.setenv("AZURE_LANGUAGE_ENDPOINT", LANGUAGE.url)
+    assert endpoint("LANGUAGE") == LANGUAGE
     monkeypatch.setenv(
-        "AZURE_SPEECH_ENDPOINT", "https://speech.cognitiveservices.microsoft.com.invalid"
+        "AZURE_SPEECH_ENDPOINT", SPEECH.url + ".invalid"
     )
     assert endpoint("SPEECH") is None
 

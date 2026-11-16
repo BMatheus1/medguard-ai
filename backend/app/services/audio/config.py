@@ -30,7 +30,8 @@ def endpoint(service: str) -> Endpoint | None:
     url = os.getenv(f"AZURE_{service}_ENDPOINT", "").strip().rstrip("/")
     key = os.getenv(f"AZURE_{service}_KEY", "").strip()
     if key and re.fullmatch(
-        r"https://[a-zA-Z0-9-]+\.(?:cognitiveservices|api\.cognitive)\.microsoft\.com", url
+        r"https://[a-zA-Z0-9-]+\.(?:cognitiveservices\.azure\.com|api\.cognitive\.microsoft\.com)",
+        url,
     ):
         return Endpoint(url, key)
     return None

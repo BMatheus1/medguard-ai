@@ -1,5 +1,7 @@
 # Relatório de validação do MedGuard AI
 
+A validação em Docker e com Azure real de 16 de novembro de 2026 está no [registro complementar](#validação-no-docker-desktop). Os resultados anteriores abaixo descrevem a Etapa 6 no ambiente local da época.
+
 ## Versão e ambiente
 
 Validação em 14 de novembro de 2026. A linha de base da Etapa 5 foi publicada na branch main no commit [013dd8c](https://github.com/BMatheus1/medguard-ai/commit/013dd8c557f2f9eff2480cd6c2baebb4f73057e6). A rodada final avaliou esse commit com as alterações locais da Etapa 6, incluindo a migration 0006.
@@ -98,3 +100,51 @@ docker compose ps -a
 ```
 
 Confira a persistência das ocorrências após o reinício e teste o áudio real com o procedimento do README. No modo sem Azure, o worker de áudio encerra normalmente e os uploads permanecem pendentes.
+
+## Validação no Docker Desktop
+
+Execução em 16 de novembro de 2026 no Windows, com WSL 3.0.1.0 e backend Linux WSL 2. Docker Desktop 4.99.0, Docker Engine e CLI 29.9.3, Compose v5.7.0 e PostgreSQL 17.12. O contexto desktop-linux respondeu a docker info. Antes da criação da pilha, o engine listou zero contêineres e volumes. O cluster PostgreSQL local anterior do workspace ficou fora da validação.
+
+### Configuração e inicialização
+
+O executável e o helper de credenciais do Docker Desktop estavam fora do PATH da sessão. A inclusão do diretório de binários na sessão permitiu baixar as imagens. O arquivo .env já tinha os quatro valores Azure. Foram acrescentados somente os dois valores locais ausentes para um PostgreSQL novo e um operador fictício. O arquivo existente e as credenciais Azure foram preservados. A API e o worker de áudio aceitaram as quatro variáveis dentro dos contêineres. A varredura dos logs não encontrou os valores das credenciais configuradas.
+
+docker compose config --quiet passou. O PostgreSQL subiu sozinho e a consulta prévia mostrou um banco sem a tabela alembic_version. O backend aplicou as migrations até 0006. alembic current e alembic check confirmaram o head e a ausência de divergências. O build e a subida inicial das seis imagens da aplicação levaram 172,7 s, com o PostgreSQL já iniciado. O build de produção do Next.js passou dentro do Docker.
+
+| Serviço | Estado final | Verificação |
+| --- | --- | --- |
+| db | Em execução, healthy | PostgreSQL 17.12, conexão interna e persistência após reinício |
+| backend | Em execução, healthy | /api/health respondeu ok na porta 8000 e Alembic sem divergências |
+| frontend | Em execução | Dashboard e relatórios abertos no Chromium na porta 3000 |
+| video-worker | Em execução | MediaPipe real processou o clipe e persistiu o relatório |
+| audio-worker | Em execução | Speech e Language reais concluíram o áudio fictício |
+| anomaly-worker | Em execução | Um evento para cada modalidade de sinais vitais, prescrição e movimentação |
+| fusion-worker | Em execução | Associação áudio e sinais vitais, alerta, revisão e reprocessamento |
+
+Os sete contêineres terminaram com zero reinícios automáticos. Os health checks configurados de PostgreSQL e FastAPI ficaram saudáveis. O frontend e os workers foram verificados pelo fluxo funcional. Somente API e frontend expõem portas no host, ambas em loopback. Banco e mídia permanecem nos volumes tech4_db-data e tech4_uploads.
+
+### Falha corrigida
+
+O MediaPipe carregava o código Python, mas a primeira análise de vídeo falhou por falta de libEGL.so.1 e libGLESv2.so.2. O Dockerfile passou a instalar libegl1 e libgles2 no build de vídeo. O Compose aponta o cache do Matplotlib para um diretório gravável em /tmp. Após reconstruir somente video-worker, ldd não apontou dependências ausentes. O mesmo vídeo foi reenfileirado e concluiu, com 24 amostras e amplitudes de 1,2° e 2,2°. O clipe é uma referência estática de pose.
+
+A correção do Azure validada anteriormente no host também foi usada no build. O adaptador agora aceita o domínio de recurso cognitiveservices.azure.com e o domínio regional api.cognitive.microsoft.com. Os testes de configuração cobrem ambos e rejeitam um sufixo fora da lista.
+
+### Azure real e evidências ponta a ponta
+
+O worker processou consulta.wav em uma tentativa, com uma chamada Speech e duas operações Language, todas HTTP 200. A API retornou a transcrição persistida. O áudio não foi reenviado ao retomar o teste de vídeo.
+
+| Intervalo | Trecho reconhecido |
+| --- | --- |
+| 0,11–1,95 s | Estou com falta de ar. |
+| 2,83–6,35 s | Hoje participei de uma consulta demonstrativa. |
+| 7,23–9,15 s | Sinto muito cansaço. |
+
+O Language retornou consulta demonstrativa, cansaço, falta e ar como frases-chave e classificou o sentimento do texto como negativo, com escore 0,89. O resultado pertence à fala fictícia de demonstração.
+
+O teste cadastrou um prontuário fictício, fez uploads pela API via proxy do frontend, registrou FC de 125 bpm, alterou a dose fictícia de 10 para 20 mg e inseriu sete registros manuais de movimento. A associação entre áudio e sinais vitais foi verificada dentro da janela de 15 min. O alerta passou por revisão com nota e resolução. O reprocessamento manteve a ocorrência, o alerta e a nota, sem duplicar a ocorrência verificada.
+
+Após reiniciar PostgreSQL e backend, as contagens permaneceram iguais para paciente, análises, eventos, alertas, revisões e uploads. O Chromium abriu novamente os relatórios, os players, a sobreposição do esqueleto, as fontes da associação e o indicador do dashboard. Os trabalhos concluídos e o armazenamento privado permaneceram acessíveis.
+
+### Regressão e limites atuais
+
+A primeira suíte Docker teve 47 testes aprovados e três falhas nas verificações com MediaPipe real, todas atribuídas à biblioteca nativa ausente. Com a imagem corrigida, passaram os 50 testes em 16,00 s, com um aviso de depreciação do cliente HTTPX. A suíte rodou em contêiner descartável de vídeo contra medguard_docker_qa, banco separado criado para testes. Ruff, mypy, ESLint, TypeScript, build de produção do frontend e Alembic check passaram. A validação Docker e a chamada real ao Azure ficam comprovadas para este ambiente com dados fictícios. A execução sob carga sustentada e a avaliação clínica permanecem fora do escopo verificado.

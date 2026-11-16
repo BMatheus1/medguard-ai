@@ -4,7 +4,7 @@ Plataforma demonstrativa de monitoramento clínico multimodal para o Tech Challe
 
 ## Executar com Docker Compose
 
-Requisitos são Docker Desktop ou Docker Engine com Compose v2 e acesso aos registros de imagens e dependências durante o primeiro build.
+Requisitos são Docker Desktop ou Docker Engine com o plugin Compose e acesso aos registros de imagens e dependências durante o primeiro build.
 
 1. Copie `.env.example` para `.env`.
 2. Preencha `POSTGRES_PASSWORD` com uma senha aleatória alfanumérica. O Compose interpola a senha na URL do PostgreSQL.
@@ -46,6 +46,23 @@ Requisitos são Docker Desktop ou Docker Engine com Compose v2 e acesso aos regi
 | `BACKEND_URL` | URL interna da API usada pelo proxy do Next.js |
 
 `docker compose down` encerra os serviços e preserva os volumes.
+
+### Docker Desktop no Windows
+
+Se o Docker Desktop foi instalado apenas para o usuário atual, abra o aplicativo, aguarde o engine Linux e confira se docker.exe e docker-credential-desktop.exe estão no PATH da sessão. Em uma instalação em %LOCALAPPDATA%/Programs/DockerDesktop, estes comandos resolvem o caminho sem alterar o PATH do sistema.
+
+```powershell
+$dockerBin = Join-Path $env:LOCALAPPDATA 'Programs/DockerDesktop/resources/bin'
+$env:Path = "$dockerBin;$env:Path"
+docker info
+docker compose config --quiet
+docker compose up --build -d --wait
+docker compose ps
+docker compose exec backend alembic current
+docker compose exec backend alembic check
+```
+
+Mantenha as credenciais Azure existentes no .env e configure POSTGRES_PASSWORD e DEMO_OPERATORS se estiverem ausentes em um ambiente novo. Em uma instalação com banco existente, use a senha já associada ao volume. A inicialização do backend aplica migrations pendentes. Os volumes de banco e uploads devem ser preservados. Consulte o [relatório de validação](docs/validation-report.md) para o resultado da execução.
 
 ## Arquitetura e arquivos
 
