@@ -112,18 +112,7 @@ O ensaio com consulta fictícia no Docker obteve HTTP 200 no Azure Speech e nas 
 
 ## 6. Evidências e rastreabilidade
 
-O PDF original da FIAP não foi localizado no workspace. A tabela usa os requisitos funcionais documentados no projeto. A conferência literal com o enunciado permanece pendente.
-
-| Requisito documentado | Módulo | Algoritmo | Implementação | Teste | Resultado observado | Estado |
-| --- | --- | --- | --- | --- | --- | --- |
-| Análise de vídeos clínicos | Vídeo | Pose Landmarker, ângulos e regras de amplitude e simetria | [pose.py](../backend/app/services/video/pose.py), [measure.py](../backend/app/services/video/measure.py) | [Inferência](../backend/tests/test_video_inference.py), [geometria](../backend/tests/test_video_geometry.py) | Esqueleto e ângulos persistidos, com desvios e baixa cobertura testados | Validado em referência demonstrativa |
-| Análise de áudios de consultas | Áudio | PCM, RMS, pausas e busca de expressões | [acoustics.py](../backend/app/services/audio/acoustics.py), [azure.py](../backend/app/services/audio/azure.py) | [Áudio](../backend/tests/test_audio.py) | Decodificação e características verificadas, segmentos persistidos com respostas controladas | Validação parcial |
-| Anomalias de sinais vitais | Anomalias | Limites, mediana e MAD, distância multivariada robusta | [rules.py](../backend/app/services/anomalies/rules.py) | [Anomalias](../backend/tests/test_anomalies.py) | Desvios e dados insuficientes identificados | Validado em cenários sintéticos |
-| Alterações em prescrições | Prescrições | Comparação de versões, dose e duplicação | [patients.py](../backend/app/api/patients.py), [rules.py](../backend/app/services/anomalies/rules.py) | [Anomalias](../backend/tests/test_anomalies.py) | Versões e alertas preservados no histórico | Validado em cenários sintéticos |
-| Movimentação de pacientes | Anomalias | Mediana de lacunas e referência diária individual | [rules.py](../backend/app/services/anomalies/rules.py) | [Anomalias](../backend/tests/test_anomalies.py) | Lacuna incomum detectada em registros manuais | Validado em cenários sintéticos |
-| Fusão multimodal | Fusão e linha do tempo | Associação temporal por paciente e par de fontes | [rules.py](../backend/app/services/fusion/rules.py), [timeline.tsx](../frontend/src/features/fusion/timeline.tsx) | [Fusão](../backend/tests/test_fusion.py), [Chromium](../frontend/tests/monitoring-smoke.mjs) | Associação, acesso a fontes e evento atrasado verificados | Validado em banco e navegador |
-| Integração Azure | Speech e Language | Integrações REST para transcrição, frases-chave e sentimento | [azure.py](../backend/app/services/audio/azure.py) | [Áudio](../backend/tests/test_audio.py), [Validação](../backend/tests/test_validation.py) | Contratos, persistência, autenticação rejeitada, timeout e limite exercitados | Azure real verificado com áudio fictício |
-| Alertas automáticos | Workers e central | Regras por modalidade, limiares e trilha de revisão | [monitoring.py](../backend/app/api/monitoring.py), [worker de fusão](../backend/app/services/fusion/worker.py) | [Validação](../backend/tests/test_validation.py) | Alerta criado, resolvido e preservado após reprocessamento | Validado no fluxo demonstrativo |
+O enunciado oficial da FIAP foi conferido nas páginas 2 a 4. A matriz indica arquivos, testes, resultados, origens e limitações de cada requisito, incluindo alterações vocais e movimentação durante a internação. [Matriz e índice de evidências](evidence-index.md)
 
 ## 7. Discussão
 
@@ -135,14 +124,16 @@ O Docker Compose foi validado com PostgreSQL e com persistência após reinício
 
 ## 8. Conclusão
 
-O projeto integrou mídia e registros estruturados em um histórico consultável com evidências de origem e revisão humana. Os testes confirmaram a comunicação entre os módulos, o processamento de pose, a persistência das ocorrências e a preservação da revisão. O serviço Azure e o Compose foram verificados em ambiente de demonstração. A conferência literal com o PDF da FIAP permanece pendente. Uma avaliação clínica futura dependeria de dados autorizados e rotulados, protocolos adequados e revisão especializada.
+O projeto integrou mídia e registros estruturados em um histórico consultável com evidências de origem e revisão humana. Os testes confirmaram a comunicação entre os módulos, o processamento de pose, a persistência das ocorrências e a preservação da revisão. O serviço Azure e o Compose foram verificados em ambiente de demonstração. O enunciado oficial foi conferido. Os limites do atendimento técnico estão na matriz de evidências. Uma avaliação clínica futura dependeria de dados autorizados e rotulados, protocolos adequados e revisão especializada.
 
 ## 9. Referências
 
 - Google AI Edge. Documentação do [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker), [modelo Lite](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) e [imagem pública de teste](https://storage.googleapis.com/mediapipe-assets/pose.jpg).
 - Microsoft Learn. [Azure Speech Fast Transcription, REST API 2025-10-15](https://learn.microsoft.com/en-us/rest/api/speechtotext/transcriptions/transcribe?view=rest-speechtotext-2025-10-15) e [Azure Language Analyze Text, REST API 2024-11-01](https://learn.microsoft.com/en-us/rest/api/language/analyze-text/analyze-text/analyze-text?view=rest-language-analyze-text-2024-11-01).
+- OpenCV. [Transformações geométricas e redimensionamento](https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html).
 - PyAV. [Documentação de contêineres, codecs e quadros](https://pyav.basswood.io/docs/stable/). As versões usadas pelo projeto estão em [requirements-video.txt](../backend/requirements-video.txt).
 - FastAPI, SQLAlchemy e PostgreSQL. [FastAPI](https://fastapi.tiangolo.com/), [SQLAlchemy 2.0](https://docs.sqlalchemy.org/en/20/) e [bloqueios em SELECT no PostgreSQL](https://www.postgresql.org/docs/current/sql-select.html).
 - Vercel. [Documentação do Next.js App Router](https://nextjs.org/docs/app).
 - MedGuard AI. [Geradores e dados de demonstração](../datasets/README.md), [arquitetura](architecture.md) e [relatório de validação](validation-report.md).
-- Černek, A., Sedmidubsky, J. e Budikova, P. (2024). REHAB24-6: Physical Therapy Dataset for Analyzing Pose Estimation Methods. 17th International Conference on Similarity Search and Applications (SISAP), Springer. [Registro REHAB24-6 v1 no Zenodo](https://zenodo.org/records/13305826).
+- Černek, A., Sedmidubský, J. e Budíková, P. (2025). *REHAB24-6: Physical Therapy Dataset for Analyzing Pose Estimation Methods*. Anais do SISAP 2024, Springer, p. 18–33. [Artigo](https://doi.org/10.1007/978-3-031-75823-2_2) · [Dataset REHAB24-6 v1](https://zenodo.org/records/13305826)
+- FIAP. *IADT - Fase 4 - Tech challenge*, pp. 2–4. [Rastreabilidade e identificação do exemplar consultado](evidence-index.md)

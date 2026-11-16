@@ -49,3 +49,12 @@ Para a execução automatizada, consulte o [relatório de validação](validatio
 ### Demonstração unilateral com REHAB24-6
 
 Use localmente o recorte da gravação PM_012, câmera frontal 17, repetição 1 (quadros 170–360 a 30 fps). Em **Análise de vídeo**, selecione um prontuário fictício, **Elevação lateral dos braços**, **Unilateral** e **Direito**. Envie o recorte autorizado. Abra o relatório concluído, reproduza o vídeo com o esqueleto, confira a série direita e a cobertura e use **Ver repetição** para navegar pelo ciclo. Compare com o resultado do relatório de validação, que foi 92,4° no ciclo e 94,5° no recorte. A diferença entre os membros faz parte do protocolo. Para a entrega, cite Černek, Sedmidubsky e Budikova (SISAP 2024) no slide e mantenha o dataset fora do GitHub. [Seleção, licença e resultados](validation-report.md#validação-com-vídeos-reais-de-fisioterapia--rehab24-6)
+
+## Ordem de navegação para a gravação
+
+1. Entre no dashboard com a chave local e abra **Visão geral**. Mostre indicadores, gráficos e arquitetura.
+2. Abra **Análise de vídeo → Histórico de uploads → Abrir análise**. Selecione o relatório unilateral concluído e mostre lado direito, série angular, cobertura, amplitude e tabela de repetições. Confira **Ver repetição** no ensaio local. Para publicação, use a mídia demonstrativa de pose para mostrar o esqueleto e mantenha as imagens do REHAB24-6 fora da captura, salvo autorização aplicável.
+3. Abra **Análise de áudio → Histórico de uploads → consulta.wav**. Use o relatório já concluído. Mostre transcrição, timestamps, frases-chave, sentimento e recursos acústicos.
+4. Abra **Anomalias clínicas**, escolha **ANOM-anomaly** e navegue por **Sinais vitais**, **Prescrições** e **Movimentação**. Mostre 125 bpm, histórico da dose e lacunas em registros manuais.
+5. Abra **Pacientes → FUS-coincident → Linha do tempo integrada → Fusão multimodal → Evidências da associação**. Mostre as duas origens e abra a central pelo alerta associado. Use um alerta fictício ainda disponível para demonstrar revisão.
+6. Termine no relatório e no índice de evidências. Reserve o último minuto para limitações e conclusão. [Roteiro cronometrado](final-presentation-script.md) · [Submissão e permissões](submission-instructions.md)

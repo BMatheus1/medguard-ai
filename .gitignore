@@ -13,3 +13,15 @@ frontend/.next/
 frontend/next-env.d.ts
 *.tsbuildinfo
 /models/
+
+# Configuração privada e artefatos de demonstração
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.log
+/datasets/rehab24/
+/datasets/videos.zip
+/datasets/Segmentation.csv
+/datasets/Segmentation.txt

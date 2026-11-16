@@ -177,3 +177,5 @@ O [relatório técnico de validação](docs/validation-report.md) reúne a matri
 - [Relatório técnico e matriz de rastreabilidade](docs/technical-report.md)
 - [Roteiro de demonstração e geração de mídia](docs/demonstration.md)
 - [Checklist e links da entrega](docs/delivery-checklist.md)
+- [Índice de evidências e matriz do enunciado](docs/evidence-index.md)
+- [Instruções de submissão e acesso da banca](docs/submission-instructions.md)
